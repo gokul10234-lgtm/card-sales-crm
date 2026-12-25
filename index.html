@@ -3693,7 +3693,7 @@ setInterval(checkReminders,60000);
 checkReminders();
 checkReady();
 /* ---------- Cloud sync (Supabase): customers saved online, only for the signed-in owner ---------- */
-const SB_URL=localStorage.getItem("cardcrm_sb_url")||"https://kewckfdakickebbxcqmz.supabase.co",SB_KEY=localStorage.getItem("cardcrm_sb_key")||"sb_publishable_ppqu5WZU1Dqina-_3yvjyQ_9q9XugkB";
+const SB_URL=localStorage.getItem("cardcrm_sb_url")||"https://gwrsvgxpetuwryiztabz.supabase.co",SB_KEY=localStorage.getItem("cardcrm_sb_key")||"sb_publishable_u_haa_cUtqafsNar48CbqA_JWRfLV-y";
 const SB_SESS="crm_sb_sess",SB_AUTO="crm_sb_auto",SB_SET="__settings__";
 let sbMap={},sbMapLoaded=false,sbBusy=false,sbTimer=null,sbStatus="",sbStatusEl=null,sbLast=Number(localStorage.getItem("crm_sb_last")||0);
 const sbSess=()=>{try{return JSON.parse(localStorage.getItem(SB_SESS)||"null")}catch(e){return null}};
@@ -3710,6 +3710,13 @@ async function sbAuth(grant,body){
   if(!r.ok||!j.access_token)throw new Error(j.error_description||j.msg||j.message||"Sign in failed");
   const s={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000-60000,email:(j.user&&j.user.email)||(sbSess()||{}).email||""};
   localStorage.setItem(SB_SESS,JSON.stringify(s));return s;
+}
+async function sbSignUp(email,password){
+  const r=await fetch(SB_URL+"/auth/v1/signup",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign up failed");
+  if(j.access_token){const s={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000-60000,email:(j.user&&j.user.email)||email};localStorage.setItem(SB_SESS,JSON.stringify(s));return s}
+  return null;
 }
 async function sbToken(){
   const s=sbSess();if(!s)throw new Error("Not signed in");
@@ -3792,7 +3799,14 @@ function cloudCard(){
       sbSetStatus("Signing in...");
       try{await sbAuth("password",{email:em.value.trim(),password:pw.value});pw.value="";sbSetStatus("");redraw()}
       catch(e){sbSetStatus(e.message)}
+    }}),h("button",{type:"button",class:"s",text:"Create account",onclick:async()=>{
+      if(!em.value.trim()||!pw.value){sbSetStatus("Enter email and a password to create your account");return}
+      if(pw.value.length<6){sbSetStatus("Password must be at least 6 characters");return}
+      sbSetStatus("Creating account...");
+      try{const r=await sbSignUp(em.value.trim(),pw.value);pw.value="";if(r){sbSetStatus("");redraw()}else sbSetStatus("Account created. Check your email to confirm, then Sign in.")}
+      catch(e){sbSetStatus(e.message)}
     }})));
+    card.append(h("div",{class:"note",text:"First time? Enter your email, choose a password, tap Create account. After that use Sign in."}));
     return card;
   }
   const info=h("div",{class:"note"});
