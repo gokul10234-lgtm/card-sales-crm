@@ -5142,4 +5142,58 @@ document.getElementById("modeToggle").onclick=function(){try{localStorage.setIte
 setTimeout(render,600);
 })();
 </script>
+<style id="ai-style">
+#aiOv{position:fixed;inset:0;z-index:9100;background:var(--bg);overflow-y:auto;padding:18px 14px 110px}
+#aiOv .wrap{max-width:860px;margin:0 auto}
+#aiOv .lead{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}
+#aiOv .lead .info{flex:1;min-width:0}
+#aiOv .score{flex:none;width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--pri2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+#aiOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
+#aiBtn{position:fixed;right:14px;bottom:96px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
+</style>
+<button id="aiBtn" type="button">🤖 Reply helper</button>
+<script id="ai-module">
+(function(){
+"use strict";
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function openC(c){return !["Approved","Not possible","Not eligible","Not interested","Lost"].includes(c.status)}
+function waLink(c,msg){var n=String(c.mobile||"").replace(/\D/g,"");if(n.startsWith("0"))n="971"+n.slice(1);if(n.length===9)n="971"+n;return "https://wa.me/"+n+"?text="+encodeURIComponent(msg)}
+function first(c){return (c.name||"there").split(/\s+/)[0]}
+function reasons(c){var r=[],sal=Number(c.salary)||0;if(sal>=15000)r.push("salary AED "+sal.toLocaleString());else if(sal>=8000)r.push("salary AED "+sal.toLocaleString());else if(sal)r.push("salary AED "+sal.toLocaleString());else r.push("salary unknown");if(c.company)r.push(c.company);if(c.dbr!=null)r.push("DBR "+Math.round(c.dbr)+"%");r.push(c.status||"New");if(c.followUp)r.push("follow-up "+c.followUp);if(c.waStarted)r.push("WhatsApp started");if(c.referredBy)r.push("referred");return r.join(" · ")}
+var RULES=[
+[/already (have|got)|i have.*card|existing card/i,"Already has a card","That is fine — many customers keep a second card for a different benefit, like grocery/bill cashback or lounge access. May I ask which bank card you have now, and what you spend most on monthly? I will suggest only if it is better for you."],
+[/annual fee|fee|charge|free.*card|no fee/i,"Asking about fees","Good question. CBD One has no annual fee. Super Saver and Smiles are free for the first year, then AED 400 / AED 500 + VAT (Smiles fee can be waived with AED 24,000 yearly spend). I will confirm the exact fee for the card I suggest before you apply — no surprises."],
+[/salary|minimum.*income|how much.*earn|eligible|eligibility/i,"Asking eligibility","Eligibility depends on salary, employer, salary bank and existing cards/loans — approval is subject to bank checks. Please share: 1) monthly salary 2) company name 3) salary transferred to which bank 4) any existing cards or loans? I will check and reply today."],
+[/document|papers|what.*need|emirates id|passport/i,"Asking documents","Usually: Emirates ID (both sides), passport copy, UAE visa page, last 3 months bank statement, and salary certificate or labour contract. Please do not share OTP, PIN or CVV with anyone. Shall I start with the eligibility check first?"],
+[/how long|when.*approv|approval time|how many days/i,"Asking approval time","After documents are complete, the bank usually updates within a few working days, subject to their checks. I will keep you updated at every stage. Shall we complete the eligibility check now so your application moves fast?"],
+[/limit|how much.*get|credit limit/i,"Asking limit","The limit is decided by the bank based on salary and existing obligations, so I cannot promise a figure. If you share your salary, company, salary bank and existing cards/loans, I can give you a realistic expectation before applying."],
+[/interest|rate|apr|monthly.*pay/i,"Asking interest","If you pay the full statement balance on time, you normally avoid purchase interest. Interest and charges apply as per the card terms if you pay partially or late — I will share the exact terms for the suggested card before you decide."],
+[/busy|later|call.*back|not now|tomorrow/i,"Busy / later","No problem at all. What time suits you tomorrow — morning or evening? I will message then, and the check takes only 2 minutes."],
+[/not interested|no thanks|stop|don.?t message/i,"Not interested","Understood, thank you for your time. I will not message again about this. If you ever need a card comparison, just reply CHECK."],
+[/send.*detail|more info|details|offer|benefit|cashback/i,"Wants details","Sure. CBD options: Super Saver — up to 10% cashback on groceries, bills, education and fuel (cap AED 600/month). CBD One — no annual fee, up to AED 135/month cashback on brands like Amazon/Netflix/Noon/Careem. Smiles — points on e&/Smiles spending. Visa Infinite — premium travel benefits. Which spending is biggest for you? T&Cs apply."],
+[/yes|ok|interested|go ahead|check/i,"Interested","Great, thank you. Please share: 1) monthly salary 2) company name 3) salary transferred to which bank 4) any existing credit cards or loans? I will check eligibility and suggest the right card."],
+[/.*/, "General reply","Thank you for your reply. To suggest the right CBD card, may I ask: 1) monthly salary 2) company name 3) salary transferred to which bank 4) any existing cards or loans? I will do a free eligibility check — approval is subject to bank checks and T&Cs."]
+];
+function suggest(text){for(var i=0;i<RULES.length;i++){if(RULES[i][0].test(text))return{intent:RULES[i][1],reply:RULES[i][2]}}return{intent:"General",reply:RULES[RULES.length-1][2]}}
+function render(){
+ var old=document.getElementById("aiOv");if(old)old.remove();
+ var custs=(typeof db!=="undefined"&&db.customers)||[];
+ var top=custs.filter(openC).map(function(c){var s=0;try{s=score(c)}catch(e){}return{c:c,s:s}}).sort(function(a,b){return b.s-a.s}).slice(0,10);
+ var ov=document.createElement("div");ov.id="aiOv";
+ ov.innerHTML='<div class="wrap"><div class="top"><h1>🤖 Reply helper</h1><button type="button" class="s mini2" id="aiClose">Close</button></div>'
+ +'<div class="card"><h2>Paste customer reply</h2><textarea id="aiIn" rows="4" placeholder="Example: I already have a card, what is the annual fee?"></textarea><div class="row"><button type="button" id="aiGo">Suggest reply</button></div><div id="aiOut"></div><div class="note">Works offline in your CRM. Always check fees/offers before sending. Never ask for OTP, PIN or CVV.</div></div>'
+ +'<div class="card"><h2>🎯 Lead scoring — top 10</h2>'+(top.length?top.map(function(x){return '<div class="lead"><div class="score">'+x.s+'</div><div class="info"><b>'+esc(x.c.name||"No name")+'</b><div class="note">'+esc(reasons(x.c))+'</div></div><a class="lnk mini2" href="tel:'+esc(x.c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(x.c,"Hello "+first(x.c)+", this is Gokul. Shall I do a quick credit card eligibility check for you today?")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No open customers yet.</div>')+'<div class="note">Score uses salary, DBR, pre-check result, status, overdue follow-up and WhatsApp started.</div></div>'
+ +'</div>';
+ document.body.appendChild(ov);
+ document.getElementById("aiClose").onclick=function(){ov.remove()};
+ document.getElementById("aiGo").onclick=function(){
+  var t=document.getElementById("aiIn").value.trim();if(!t)return;
+  var r=suggest(t);
+  document.getElementById("aiOut").innerHTML='<div class="note" style="margin-top:12px">Customer intent: <b>'+esc(r.intent)+'</b></div><textarea id="aiReply" rows="6">'+esc(r.reply)+'</textarea><div class="row"><button type="button" id="aiCopy">Copy reply</button></div>';
+  document.getElementById("aiCopy").onclick=function(){var v=document.getElementById("aiReply").value;if(navigator.clipboard)navigator.clipboard.writeText(v);this.textContent="Copied ✓"};
+ };
+}
+document.getElementById("aiBtn").onclick=render;
+})();
+</script>
 </body></html>
