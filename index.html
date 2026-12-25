@@ -5281,4 +5281,75 @@ function render(){
 document.getElementById("proBtn").onclick=render;
 })();
 </script>
+<style id="bank-style">
+#bankOv{position:fixed;inset:0;z-index:9300;background:var(--bg);overflow-y:auto;padding:18px 14px 110px}
+#bankOv .wrap{max-width:860px;margin:0 auto}
+#bankOv .lead{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}
+#bankOv .lead .info{flex:1;min-width:0}
+#bankOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
+#bankOv .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){#bankOv .grid{grid-template-columns:1fr}}
+#bankBtn{position:fixed;right:14px;bottom:160px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
+</style>
+<button id="bankBtn" type="button">🏦 Bank policy</button>
+<script id="bank-module">
+(function(){
+"use strict";
+var KEY="cardcrm_bank_policies_v1";
+var SEED=[
+{name:"CBD",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with your current CBD policy."},
+{name:"Emirates NBD",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with current policy."},
+{name:"FAB",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with current policy."},
+{name:"ADCB",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with current policy."},
+{name:"Mashreq",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with current policy."},
+{name:"HSBC",minSalary:8000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"listed",notes:"Edit with current policy."},
+{name:"RAKBANK",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with current policy."},
+{name:"DIB",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:"Edit with current policy."}
+];
+function load(){try{var v=JSON.parse(localStorage.getItem(KEY));return Array.isArray(v)&&v.length?v:JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+var P=load();
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function check(cust){
+ return P.map(function(b){
+  var score=100,reasons=[];
+  if(cust.salary>=b.minSalary){reasons.push("salary OK")}else{score-=45;reasons.push("salary below AED "+Number(b.minSalary).toLocaleString())}
+  var dbr=cust.salary?Math.round(cust.emi/cust.salary*100):100;
+  if(dbr<=b.maxDbr){reasons.push("DBR "+dbr+"% OK")}else{score-=40;reasons.push("DBR "+dbr+"% over "+b.maxDbr+"%")}
+  if(b.salaryTransfer==="required"){if(cust.salaryBank.toLowerCase()===b.name.toLowerCase())reasons.push("salary transfer OK");else{score-=35;reasons.push("salary transfer required")}}
+  else if(b.salaryTransfer==="preferred"&&cust.salaryBank.toLowerCase()===b.name.toLowerCase()){score+=5;reasons.push("salary bank match +")}
+  if(cust.cards<=b.maxCards){reasons.push("cards OK")}else{score-=20;reasons.push("too many existing cards")}
+  if(b.minAecb&&cust.aecb){if(cust.aecb>=b.minAecb)reasons.push("AECB OK");else{score-=30;reasons.push("AECB below "+b.minAecb)}}
+  if(b.company==="listed"&&cust.companyType!=="listed"){score-=25;reasons.push("listed company preferred")}
+  if(b.company==="govt"&&cust.companyType!=="govt"){score-=25;reasons.push("govt/semi-govt preferred")}
+  score=Math.max(0,Math.min(100,score));
+  return{bank:b,score:score,label:score>=75?"🟢 Easier":score>=50?"🟡 Possible":"🔴 Hard",reasons:reasons};
+ }).sort(function(a,b){return b.score-a.score});
+}
+function render(){
+ var old=document.getElementById("bankOv");if(old)old.remove();
+ var ov=document.createElement("div");ov.id="bankOv";
+ ov.innerHTML='<div class="wrap"><div class="top"><h1>🏦 Bank eligibility</h1><button type="button" class="s mini2" id="bankClose">Close</button></div>'
+ +'<div class="card"><h2>Which bank can approve easily?</h2><div class="grid"><div><label class="f">Monthly salary (AED)</label><input type="number" id="bkSal" placeholder="12000"></div><div><label class="f">Monthly EMI (AED)</label><input type="number" id="bkEmi" placeholder="1000"></div><div><label class="f">Salary bank</label><input type="text" id="bkSalaryBank" placeholder="CBD"></div><div><label class="f">Existing cards</label><input type="number" id="bkCards" value="0"></div><div><label class="f">Company type</label><select id="bkCompany"><option value="any">Private / any</option><option value="listed">Listed company</option><option value="govt">Govt / semi-govt</option><option value="freezone">Free zone</option></select></div><div><label class="f">AECB score (if known)</label><input type="number" id="bkAecb" placeholder="650"></div></div><div class="row"><button type="button" id="bkCheck">Check banks</button></div><div id="bkOut"></div><div class="note">Estimate only from the policies below. Approval is subject to each bank’s checks and current policy — verify before promising.</div></div>'
+ +'<div class="card"><h2>Bank policies (edit &amp; save)</h2><div id="bkList">'
+ +P.map(function(b,i){return '<div style="border-top:1px solid var(--bd);padding:12px 0"><label class="f">Bank name</label><input type="text" data-f="name" data-i="'+i+'" value="'+esc(b.name)+'"><div class="grid"><div><label class="f">Min salary</label><input type="number" data-f="minSalary" data-i="'+i+'" value="'+b.minSalary+'"></div><div><label class="f">Max DBR %</label><input type="number" data-f="maxDbr" data-i="'+i+'" value="'+b.maxDbr+'"></div><div><label class="f">Salary transfer</label><select data-f="salaryTransfer" data-i="'+i+'"><option value="any"'+(b.salaryTransfer==="any"?" selected":"")+'>Not needed</option><option value="preferred"'+(b.salaryTransfer==="preferred"?" selected":"")+'>Preferred</option><option value="required"'+(b.salaryTransfer==="required"?" selected":"")+'>Required</option></select></div><div><label class="f">Max existing cards</label><input type="number" data-f="maxCards" data-i="'+i+'" value="'+b.maxCards+'"></div><div><label class="f">Min AECB (0 = ignore)</label><input type="number" data-f="minAecb" data-i="'+i+'" value="'+b.minAecb+'"></div><div><label class="f">Company</label><select data-f="company" data-i="'+i+'"><option value="any"'+(b.company==="any"?" selected":"")+'>Any</option><option value="listed"'+(b.company==="listed"?" selected":"")+'>Listed preferred</option><option value="govt"'+(b.company==="govt"?" selected":"")+'>Govt preferred</option></select></div></div><label class="f">Notes</label><input type="text" data-f="notes" data-i="'+i+'" value="'+esc(b.notes||"")+'"><div class="row"><button type="button" class="s mini2" data-del="'+i+'">Delete bank</button></div></div>'}).join("")
+ +'</div><div class="row"><button type="button" id="bkAdd">➕ Add bank</button><button type="button" class="s" id="bkSave">Save policies</button></div><div class="note" id="bkMsg"></div></div>'
+ +'</div>';
+ document.body.appendChild(ov);
+ document.getElementById("bankClose").onclick=function(){ov.remove()};
+ document.getElementById("bkCheck").onclick=function(){
+  var cust={salary:Number(document.getElementById("bkSal").value)||0,emi:Number(document.getElementById("bkEmi").value)||0,salaryBank:document.getElementById("bkSalaryBank").value.trim(),cards:Number(document.getElementById("bkCards").value)||0,companyType:document.getElementById("bkCompany").value,aecb:Number(document.getElementById("bkAecb").value)||0};
+  var res=check(cust);
+  document.getElementById("bkOut").innerHTML=res.map(function(r){return '<div class="lead"><div class="info"><b>'+esc(r.bank.name)+'</b> <span>'+r.label+' · '+r.score+'/100</span><div class="note">'+esc(r.reasons.join(" · "))+(r.bank.notes?" · "+esc(r.bank.notes):"")+'</div></div></div>'}).join("");
+ };
+ function collect(){
+  ov.querySelectorAll("[data-f]").forEach(function(el){var i=Number(el.dataset.i),f=el.dataset.f;var v=el.value;if(["minSalary","maxDbr","maxCards","minAecb"].includes(f))v=Number(v)||0;P[i][f]=v});
+ }
+ document.getElementById("bkSave").onclick=function(){collect();save();document.getElementById("bkMsg").textContent="Policies saved ✓"};
+ document.getElementById("bkAdd").onclick=function(){collect();P.push({name:"New Bank",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:""});save();render()};
+ ov.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){collect();P.splice(Number(b.dataset.del),1);save();render()}});
+}
+document.getElementById("bankBtn").onclick=render;
+})();
+</script>
 </body></html>
