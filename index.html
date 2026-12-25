@@ -5036,6 +5036,9 @@ function render(){
  var qualToday=custs.filter(function(c){return day(c.updatedTs)===todayK&&["Interested","Eligible for CBD","Documents collected"].includes(c.status)}).length;
  var targets=[["conversations","New conversations",30,callsToday+waToday],["followups","Follow-ups",15,0],["referrals","Referral asks",8,0],["qualified","Qualified leads",5,qualToday],["applications","Applications",3,appsToday]];
  var hot=custs.filter(openC).map(function(c){return{c:c,s:hotScore(c)}}).sort(function(a,b){return b.s-a.s}).slice(0,5);
+ var sn=B.sendNext||{date:'',sent:{},skip:{}};if(sn.date!==todayK)sn={date:todayK,sent:{},skip:{}};
+ var queue=custs.filter(function(c){return openC(c)&&c.mobile&&!sn.sent[c.id]&&!sn.skip[c.id]&&!(B.seq&&B.seq[c.id]&&B.seq[c.id].optout)}).map(function(c){return{c:c,s:hotScore(c)}}).sort(function(a,b){return b.s-a.s});
+ var nxt=queue[0]&&queue[0].c;var sentN=Object.keys(sn.sent).length;
  var seqDue=custs.filter(function(c){var q=B.seq[c.id];return openC(c)&&q&&!q.optout&&q.next&&q.next<=todayK});
  var docPend=custs.filter(function(c){return openC(c)&&["Interested","Eligible for CBD","Documents collected"].includes(c.status)&&missing(c).length}).map(function(c){var since=c.docSince||c.updatedTs||c.createdTs||Date.now();return{c:c,miss:missing(c),days:Math.max(0,Math.floor((Date.now()-since)/864e5))}}).sort(function(a,b){return b.days-a.days}).slice(0,8);
  var stages=[["Interested",.15],["Eligible for CBD",.3],["Documents collected",.5],["Applied",.7],["Approved",1]];
@@ -5055,6 +5058,7 @@ function render(){
  +(snCur?'<div class="lead"><div class="score">'+snQueue[0].s+'</div><div class="info"><b>'+esc(snCur.name||"No name")+'</b><div class="note">'+esc(snCur.status)+(snCur.salary?" · AED "+Number(snCur.salary).toLocaleString():"")+(snCur.company?" · "+esc(snCur.company):"")+'</div></div></div><label class="f">Message ({name} fills automatically)</label><textarea id="bSnMsg" rows="5">'+esc(B.sendMsg)+'</textarea><div class="row"><a class="lnk wa" target="_blank" id="bSnOpen" href="'+waLink(snCur,snMsg)+'">Open WhatsApp</a></div><div class="row"><button type="button" id="bSnDone">✅ Sent — next</button><button type="button" class="s" id="bSnSkip">Skip</button><button type="button" class="s" id="bSnOpt">Opt out</button></div>'
  :'<div class="note">Queue finished for today. 🎉</div>')
  +'</div>'
+ +'<div class="card"><h2>📲 One-touch WhatsApp</h2>'+(nxt?'<div class="note">Next customer · Sent today: <b>'+sentN+' / 30</b> · Queue: '+queue.length+'</div><div class="lead"><div class="score">'+queue[0].s+'</div><div class="info"><b>'+esc(nxt.name||"No name")+'</b><div class="note">'+esc(nxt.mobile)+(nxt.salary?" · AED "+Number(nxt.salary).toLocaleString():"")+(nxt.company?" · "+esc(nxt.company):"")+'</div></div></div><button type="button" class="big" id="sOneTouch" style="background:#25d366;color:#062b16;min-height:64px;font-size:19px">💬 Send WhatsApp to '+esc(first(nxt))+'</button><div class="row"><button type="button" class="s mini2" id="sOneSkip">Skip</button><button type="button" class="s mini2" id="sOneOpt">Opt out</button></div><div class="note">One tap opens WhatsApp with your full message ready. Press send there, come back — next customer is ready.</div>':'<div class="note">Queue finished for today 🎉 Sent: '+sentN+'</div>')+'</div>'
  +'<div class="card"><h2>🔥 Call these first</h2>'+(hot.length?hot.map(function(x){return '<div class="lead"><div class="score">'+x.s+'</div><div class="info"><b>'+esc(x.c.name||"No name")+'</b><div class="note">'+esc(x.c.status)+(x.c.salary?" · AED "+Number(x.c.salary).toLocaleString():"")+(x.c.followUp?" · due "+esc(x.c.followUp):"")+'</div></div><a class="lnk mini2" href="tel:'+esc(x.c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(x.c,"Hello "+first(x.c)+", this is Gokul. Shall I do a quick credit card eligibility check for you today?")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No open customers yet.</div>')+'</div>'
  +'<div class="card"><h2>🎯 Today target</h2>'+targets.map(function(t){var v=t[3]+(man[t[0]]||0);return '<div><div class="top"><span>'+t[1]+'</span><b>'+v+' / '+t[2]+'</b></div><div class="bar"><i style="width:'+Math.min(100,Math.round(v/t[2]*100))+'%"></i></div><div class="row" style="margin:0 0 10px"><button type="button" class="s mini2" data-add="'+t[0]+'">+1 done</button></div></div>'}).join("")+'<div class="note">Calls, WhatsApp chats, qualified leads and applications count automatically. Tap +1 for anything done outside the app.</div></div>'
  +'<div class="card"><h2>💳 Card recommender</h2><label class="f">Customer spends most on</label><select id="bSpend"><option value="family">Groceries, bills, education, fuel</option><option value="online">Amazon, Netflix, Noon, Careem</option><option value="smiles">e&amp; / Smiles</option><option value="travel">Travel, lounges, premium lifestyle</option></select><div id="bCard" style="margin-top:12px"></div></div>'
@@ -5180,6 +5184,17 @@ function render(){
   document.getElementById("sList").innerHTML=list.length?list.map(function(c){return '<div class="lead"><div class="info"><b>'+esc(c.name||"No name")+'</b><div class="note">'+esc(c.mobile||"")+' · '+esc(c.status||"")+(c.salary?" · AED "+Number(c.salary).toLocaleString():"")+'</div></div><a class="lnk mini2" href="tel:'+esc(c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(c,"Hello "+first(c)+", this is Gokul.")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No match.</div>';
  }
  document.getElementById("sSearch").oninput=paintList;paintList();
+ function saveBoost(){try{localStorage.setItem("cardcrm_boost_v1",JSON.stringify(B))}catch(e){}}
+ var one=document.getElementById("sOneTouch");
+ if(one)one.onclick=function(){
+  var msg=(B.sendMsg||"Hi {name}, I'm Gokul. I help with credit cards in the UAE. Check eligibility: https://is.gd/VB2oSl").replace(/\{name\}/g,first(nxt));
+  sn.sent[nxt.id]=Date.now();B.sendNext=sn;saveBoost();
+  try{db.waDaily=db.waDaily||{};db.waDaily[todayK]=db.waDaily[todayK]||[];db.waDaily[todayK].push(nxt.id);nxt.updatedTs=Date.now();persist()}catch(e){}
+  window.open(waLink(nxt,msg),"_blank");
+  setTimeout(render,800);
+ };
+ var os=document.getElementById("sOneSkip");if(os)os.onclick=function(){sn.skip[nxt.id]=Date.now();B.sendNext=sn;saveBoost();render()};
+ var oo=document.getElementById("sOneOpt");if(oo)oo.onclick=function(){B.seq=B.seq||{};B.seq[nxt.id]={optout:true};sn.skip[nxt.id]=Date.now();B.sendNext=sn;saveBoost();render()};
  document.getElementById("sSendNext").onclick=function(){closeOv();var b=[].slice.call(document.querySelectorAll("button")).find(function(x){return /Boost/.test(x.textContent)});if(b)b.click()};
  document.getElementById("sAdd").onclick=function(){closeOv();try{show("today")}catch(e){}setTimeout(function(){var a=document.getElementById("addone");if(a)a.click()},350)};
  document.getElementById("sElig").onclick=function(){window.open("https://is.gd/VB2oSl","_blank")};
