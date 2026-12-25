@@ -3693,6 +3693,19 @@ setInterval(checkReminders,60000);
 checkReminders();
 checkReady();
 /* ---------- Cloud sync (Supabase): customers saved online, only for the signed-in owner ---------- */
+/* Migration (25 Dec 2026): an old saved Supabase URL/key in this browser overrides the
+   baked-in defaults below and causes "Failed to fetch" against the old database.
+   If the saved project is not Gokul's own "Crm" project, drop the stale override
+   (and its session) so cloud sync points at his project. Customer data is untouched. */
+try{
+  const _sbSaved=localStorage.getItem("cardcrm_sb_url");
+  if(_sbSaved&&_sbSaved.replace(/\/$/,"")!=="https://gwrsvgxpetuwryiztabz.supabase.co"){
+    localStorage.removeItem("cardcrm_sb_url");
+    localStorage.removeItem("cardcrm_sb_key");
+    localStorage.removeItem("crm_sb_sess");
+    localStorage.removeItem("crm_sb_auto");
+  }
+}catch(e){}
 const SB_URL=localStorage.getItem("cardcrm_sb_url")||"https://gwrsvgxpetuwryiztabz.supabase.co",SB_KEY=localStorage.getItem("cardcrm_sb_key")||"sb_publishable_u_haa_cUtqafsNar48CbqA_JWRfLV-y";
 const SB_SESS="crm_sb_sess",SB_AUTO="crm_sb_auto",SB_SET="__settings__";
 let sbMap={},sbMapLoaded=false,sbBusy=false,sbTimer=null,sbStatus="",sbStatusEl=null,sbLast=Number(localStorage.getItem("crm_sb_last")||0);
@@ -3789,7 +3802,7 @@ function cloudCard(){
   const st=h("div",{class:"note",style:"font-weight:600",text:sbStatus||(s?(sbLast?"Last sync: "+fmt(sbLast):"Signed in. Not synced yet."):"Not signed in.")});
   sbStatusEl=st;
   const card=h("div",{class:"card"},h("h2",{text:"Cloud sync"}),
-    h("div",{class:"note",text:"Saves your customers online so they are safe if this phone or browser is lost. Only you can see them after you sign in."}));
+    h("div",{class:"note",text:"Saves your customers online so they are safe if this phone or browser is lost. Only you can see them after you sign in. (Cloud fix v3 — Create account should be visible below.)"}));
   const redraw=()=>{if(cur==="more")renderMore()};
   if(!s){
     const em=h("input",{type:"email",placeholder:"Email",autocomplete:"username"});
