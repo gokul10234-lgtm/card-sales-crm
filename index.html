@@ -5291,7 +5291,7 @@ document.getElementById("proBtn").onclick=render;
 #bankOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
 #bankOv .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){#bankOv .grid{grid-template-columns:1fr}}
-#bankBtn{position:fixed;right:14px;bottom:160px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
+#bankBtn{display:none;position:fixed;right:14px;bottom:160px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
 </style>
 <button id="bankBtn" type="button">🏦 Bank policy</button>
 <script id="bank-module">
@@ -5333,6 +5333,7 @@ function render(){
  var ov=document.createElement("div");ov.id="bankOv";
  ov.innerHTML='<div class="wrap"><div class="top"><h1>🏦 Bank eligibility</h1><button type="button" class="s mini2" id="bankClose">Close</button></div>'
  +'<div class="card"><h2>Which bank can approve easily?</h2><div class="grid"><div><label class="f">Monthly salary (AED)</label><input type="number" id="bkSal" placeholder="12000"></div><div><label class="f">Monthly EMI (AED)</label><input type="number" id="bkEmi" placeholder="1000"></div><div><label class="f">Salary bank</label><input type="text" id="bkSalaryBank" placeholder="CBD"></div><div><label class="f">Existing cards</label><input type="number" id="bkCards" value="0"></div><div><label class="f">Company type</label><select id="bkCompany"><option value="any">Private / any</option><option value="listed">Listed company</option><option value="govt">Govt / semi-govt</option><option value="freezone">Free zone</option></select></div><div><label class="f">AECB score (if known)</label><input type="number" id="bkAecb" placeholder="650"></div></div><div class="row"><button type="button" id="bkCheck">Check banks</button></div><div id="bkOut"></div><div class="note">Estimate only from the policies below. Approval is subject to each bank’s checks and current policy — verify before promising.</div></div>'
+ +'<div class="card"><h2>📄 Add policy from PDF or text</h2><label class="f">Paste policy text</label><textarea id="bkImportText" rows="6" placeholder="Example:\nBank: CBD\nMinimum salary: 8000\nMax DBR: 50%\nSalary transfer: preferred\nMax existing cards: 3\nMin AECB: 620\nNotes: Listed companies only"></textarea><label class="f">Or upload PDF / TXT file</label><input type="file" id="bkImportFile" accept=".pdf,.txt,application/pdf,text/plain"><div class="row"><button type="button" id="bkImport">Import policy</button></div><div class="note" id="bkImportMsg">I will read bank name, min salary, DBR, salary transfer, cards, AECB and notes. Check the values below, then Save policies.</div></div>'
  +'<div class="card"><h2>Bank policies (edit &amp; save)</h2><div id="bkList">'
  +P.map(function(b,i){return '<div style="border-top:1px solid var(--bd);padding:12px 0"><label class="f">Bank name</label><input type="text" data-f="name" data-i="'+i+'" value="'+esc(b.name)+'"><div class="grid"><div><label class="f">Min salary</label><input type="number" data-f="minSalary" data-i="'+i+'" value="'+b.minSalary+'"></div><div><label class="f">Max DBR %</label><input type="number" data-f="maxDbr" data-i="'+i+'" value="'+b.maxDbr+'"></div><div><label class="f">Salary transfer</label><select data-f="salaryTransfer" data-i="'+i+'"><option value="any"'+(b.salaryTransfer==="any"?" selected":"")+'>Not needed</option><option value="preferred"'+(b.salaryTransfer==="preferred"?" selected":"")+'>Preferred</option><option value="required"'+(b.salaryTransfer==="required"?" selected":"")+'>Required</option></select></div><div><label class="f">Max existing cards</label><input type="number" data-f="maxCards" data-i="'+i+'" value="'+b.maxCards+'"></div><div><label class="f">Min AECB (0 = ignore)</label><input type="number" data-f="minAecb" data-i="'+i+'" value="'+b.minAecb+'"></div><div><label class="f">Company</label><select data-f="company" data-i="'+i+'"><option value="any"'+(b.company==="any"?" selected":"")+'>Any</option><option value="listed"'+(b.company==="listed"?" selected":"")+'>Listed preferred</option><option value="govt"'+(b.company==="govt"?" selected":"")+'>Govt preferred</option></select></div></div><label class="f">Notes</label><input type="text" data-f="notes" data-i="'+i+'" value="'+esc(b.notes||"")+'"><div class="row"><button type="button" class="s mini2" data-del="'+i+'">Delete bank</button></div></div>'}).join("")
  +'</div><div class="row"><button type="button" id="bkAdd">➕ Add bank</button><button type="button" class="s" id="bkSave">Save policies</button></div><div class="note" id="bkMsg"></div></div>'
@@ -5350,8 +5351,53 @@ function render(){
  document.getElementById("bkSave").onclick=function(){collect();save();document.getElementById("bkMsg").textContent="Policies saved ✓"};
  document.getElementById("bkAdd").onclick=function(){collect();P.push({name:"New Bank",minSalary:5000,maxDbr:50,salaryTransfer:"preferred",maxCards:3,minAecb:0,company:"any",notes:""});save();render()};
  ov.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){collect();P.splice(Number(b.dataset.del),1);save();render()}});
+ function parsePolicy(text){
+  var t=String(text||"");
+  function grab(re){var m=t.match(re);return m?m[1].trim():""}
+  function num(re){var v=grab(re).replace(/[^0-9.]/g,"");return v?Number(v):0}
+  var name=grab(/(?:bank(?: name)?|issuer)\s*[:\-]\s*([^\n\r]+)/i)||grab(/^\s*([A-Za-z][A-Za-z &]{2,30})(?:\s+bank)?\s*(?:policy|eligibility)/im)||"Imported Bank";
+  var st=grab(/salary transfer\s*[:\-]?\s*([^\n\r]+)/i).toLowerCase();
+  var comp=grab(/company(?: type)?\s*[:\-]?\s*([^\n\r]+)/i).toLowerCase();
+  return{name:name.replace(/\s+/g," ").slice(0,40),minSalary:num(/(?:minimum|min)\.?\s*(?:salary|income)\s*[:\-]?(?:aed)?\s*([0-9,]+)/i)||5000,maxDbr:num(/(?:max(?:imum)?\s*)?dbr\s*[:\-]?\s*([0-9]+)\s*%?/i)||50,salaryTransfer:/required|mandatory/.test(st)?"required":/preferred/.test(st)?"preferred":"any",maxCards:num(/(?:max(?:imum)?\s*)?(?:existing\s*)?cards\s*[:\-]?\s*([0-9]+)/i)||3,minAecb:num(/(?:min(?:imum)?\s*)?(?:aecb|credit score)\s*[:\-]?\s*([0-9]+)/i)||0,company:/govt|government|semi/.test(comp)?"govt":/listed/.test(comp)?"listed":"any",notes:grab(/notes?\s*[:\-]\s*([^\n\r]+)/i)||t.replace(/\s+/g," ").slice(0,160)};
+ }
+ function doImport(text){
+  if(!String(text||"").trim()){document.getElementById("bkImportMsg").textContent="Paste text or choose a file first.";return}
+  collect();var pol=parsePolicy(text);
+  var idx=P.findIndex(function(b){return b.name.toLowerCase()===pol.name.toLowerCase()});
+  if(idx>=0)P[idx]=pol;else P.push(pol);
+  save();render();
+ }
+ document.getElementById("bkImport").onclick=function(){
+  var f=document.getElementById("bkImportFile").files[0];
+  var txt=document.getElementById("bkImportText").value;
+  if(txt.trim()){doImport(txt);return}
+  if(!f){document.getElementById("bkImportMsg").textContent="Paste text or choose a PDF/TXT file first.";return}
+  document.getElementById("bkImportMsg").textContent="Reading file…";
+  if(/\.txt$/i.test(f.name)||f.type==="text/plain"){f.text().then(doImport);return}
+  f.arrayBuffer().then(function(buf){
+   var load=function(){
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    window.pdfjsLib.getDocument({data:buf}).promise.then(function(pdf){
+     var pages=[];var chain=Promise.resolve();
+     for(var i=1;i<=pdf.numPages;i++){(function(n){chain=chain.then(function(){return pdf.getPage(n).then(function(pg){return pg.getTextContent()}).then(function(tc){pages.push(tc.items.map(function(it){return it.str}).join(" "))})})})(i)}
+     return chain.then(function(){doImport(pages.join("\n"))});
+    }).catch(function(){document.getElementById("bkImportMsg").textContent="Could not read that PDF. Paste the policy text instead."});
+   };
+   if(window.pdfjsLib)load();
+   else{var sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";sc.onload=load;sc.onerror=function(){document.getElementById("bkImportMsg").textContent="PDF reader could not load. Paste the policy text instead."};document.head.appendChild(sc)}
+  });
+ };
 }
 document.getElementById("bankBtn").onclick=render;
+setInterval(function(){
+ var box=document.getElementById("v_more");
+ if(!box||box.offsetParent===null&&getComputedStyle(box).display==="none")return;
+ if(document.getElementById("bankMoreCard"))return;
+ var card=document.createElement("div");card.className="card";card.id="bankMoreCard";
+ card.innerHTML='<h2>🏦 Bank policy</h2><div class="note">Add each bank eligibility policy (PDF or text) and check which bank can approve easily.</div><div class="row"><button type="button" id="bankMoreOpen">Open bank policy</button></div>';
+ box.insertBefore(card,box.children[1]||null);
+ document.getElementById("bankMoreOpen").onclick=render;
+},800);
 })();
 </script>
 </body></html>
