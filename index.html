@@ -5004,7 +5004,7 @@ if(cur==="today")window.renderToday();
 var BKEY="cardcrm_boost_v1";
 function loadB(){try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return{}}}
 function saveB(){try{localStorage.setItem(BKEY,JSON.stringify(B))}catch(e){}}
-var B=loadB();B.daily=B.daily||{};B.seq=B.seq||{};B.payout=B.payout||300;
+var B=loadB();B.daily=B.daily||{};B.seq=B.seq||{};B.payout=B.payout||300;B.sendNext=B.sendNext||{date:'',sent:{},skip:{}};B.sendMsg=B.sendMsg||'Hello {name}, this is Gokul. I help UAE salaried residents choose the right CBD credit card. Shall I do a free eligibility check for you today? I just need your monthly salary, company name, salary bank, and any existing cards or loans. Reply STOP if you do not want messages.';
 try{if(!B.cb60){if(typeof db!=="undefined"&&db.custom&&Number(db.custom.cbDays)===90){db.custom.cbDays=60;persist()}B.cb60=true;saveB()}}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function day(ts){var d=new Date(ts||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -5031,8 +5031,17 @@ function render(){
  var fTotal=forecast.reduce(function(t,x){return t+x.val},0);
  var lastB=(typeof db!=="undefined"&&db.lastBackup)||0;
  var backupTxt=lastB?("Last backup: "+new Date(lastB).toLocaleDateString()+" ("+Math.max(0,Math.floor((Date.now()-lastB)/864e5))+" days ago)"):"No backup recorded yet — please back up today.";
+ if(B.sendNext.date!==todayK){B.sendNext={date:todayK,sent:{},skip:{}};saveB()}
+ var snQueue=custs.filter(function(c){return openC(c)&&c.mobile&&!B.sendNext.sent[c.id]&&!B.sendNext.skip[c.id]&&!(B.seq[c.id]&&B.seq[c.id].optout)}).map(function(c){return{c:c,s:hotScore(c)}}).sort(function(a,b){return b.s-a.s});
+ var snSent=Object.keys(B.sendNext.sent).length;
+ var snCur=snQueue[0]&&snQueue[0].c;
+ var snMsg=snCur?B.sendMsg.replace(/\{name\}/g,first(snCur)):"";
  var ov=document.createElement("div");ov.id="boostOv";
  ov.innerHTML='<div class="wrap"><div class="top"><h1>Sales boost</h1><button type="button" class="s mini2" id="bClose">Close</button></div>'
+ +'<div class="card"><h2>📲 Send Next (WhatsApp)</h2><div class="note">One tap at a time — you press send in WhatsApp. Sent today: <b>'+snSent+' / 30</b> · Queue: '+snQueue.length+' open customers, best first. Only message people who agreed to be contacted, 9am–6pm.</div>'
+ +(snCur?'<div class="lead"><div class="score">'+snQueue[0].s+'</div><div class="info"><b>'+esc(snCur.name||"No name")+'</b><div class="note">'+esc(snCur.status)+(snCur.salary?" · AED "+Number(snCur.salary).toLocaleString():"")+(snCur.company?" · "+esc(snCur.company):"")+'</div></div></div><label class="f">Message ({name} fills automatically)</label><textarea id="bSnMsg" rows="5">'+esc(B.sendMsg)+'</textarea><div class="row"><a class="lnk wa" target="_blank" id="bSnOpen" href="'+waLink(snCur,snMsg)+'">Open WhatsApp</a></div><div class="row"><button type="button" id="bSnDone">✅ Sent — next</button><button type="button" class="s" id="bSnSkip">Skip</button><button type="button" class="s" id="bSnOpt">Opt out</button></div>'
+ :'<div class="note">Queue finished for today. 🎉</div>')
+ +'</div>'
  +'<div class="card"><h2>🔥 Call these first</h2>'+(hot.length?hot.map(function(x){return '<div class="lead"><div class="score">'+x.s+'</div><div class="info"><b>'+esc(x.c.name||"No name")+'</b><div class="note">'+esc(x.c.status)+(x.c.salary?" · AED "+Number(x.c.salary).toLocaleString():"")+(x.c.followUp?" · due "+esc(x.c.followUp):"")+'</div></div><a class="lnk mini2" href="tel:'+esc(x.c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(x.c,"Hello "+first(x.c)+", this is Gokul. Shall I do a quick credit card eligibility check for you today?")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No open customers yet.</div>')+'</div>'
  +'<div class="card"><h2>🎯 Today target</h2>'+targets.map(function(t){var v=t[3]+(man[t[0]]||0);return '<div><div class="top"><span>'+t[1]+'</span><b>'+v+' / '+t[2]+'</b></div><div class="bar"><i style="width:'+Math.min(100,Math.round(v/t[2]*100))+'%"></i></div><div class="row" style="margin:0 0 10px"><button type="button" class="s mini2" data-add="'+t[0]+'">+1 done</button></div></div>'}).join("")+'<div class="note">Calls, WhatsApp chats, qualified leads and applications count automatically. Tap +1 for anything done outside the app.</div></div>'
  +'<div class="card"><h2>💳 Card recommender</h2><label class="f">Customer spends most on</label><select id="bSpend"><option value="family">Groceries, bills, education, fuel</option><option value="online">Amazon, Netflix, Noon, Careem</option><option value="smiles">e&amp; / Smiles</option><option value="travel">Travel, lounges, premium lifestyle</option></select><div id="bCard" style="margin-top:12px"></div></div>'
@@ -5046,6 +5055,14 @@ function render(){
  +'</div>';
  document.body.appendChild(ov);
  document.getElementById("bClose").onclick=function(){ov.remove()};
+ var snTa=document.getElementById("bSnMsg");
+ if(snTa){snTa.oninput=function(){B.sendMsg=snTa.value;saveB();var a=document.getElementById("bSnOpen");if(a&&snCur)a.href=waLink(snCur,B.sendMsg.replace(/\{name\}/g,first(snCur)))}}
+ var snDone=document.getElementById("bSnDone");
+ if(snDone)snDone.onclick=function(){if(!snCur)return;B.sendNext.sent[snCur.id]=Date.now();saveB();try{if(typeof db!=="undefined"){db.waDaily=db.waDaily||{};db.waDaily[todayK]=db.waDaily[todayK]||[];db.waDaily[todayK].push(snCur.id);snCur.updatedTs=Date.now();persist()}}catch(e){}render()};
+ var snSkip=document.getElementById("bSnSkip");
+ if(snSkip)snSkip.onclick=function(){if(!snCur)return;B.sendNext.skip[snCur.id]=Date.now();saveB();render()};
+ var snOpt=document.getElementById("bSnOpt");
+ if(snOpt)snOpt.onclick=function(){if(!snCur)return;B.seq[snCur.id]={optout:true};B.sendNext.skip[snCur.id]=Date.now();saveB();render()};
  ov.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){B.daily[todayK]=B.daily[todayK]||{};B.daily[todayK][b.dataset.add]=(B.daily[todayK][b.dataset.add]||0)+1;saveB();render()}});
  var cards={family:["CBD Super Saver","Up to 10% cashback on groceries, utility bills, education fees and fuel, capped at AED 600/month. Free first year, then AED 400 + VAT."],online:["CBD One","No annual fee. 100% cashback up to AED 135/month on eligible brands like Amazon, Netflix, Noon and Careem; AED 5,000 minimum spend to earn cashback."],smiles:["CBD Smiles Signature","10 Smiles points per AED 1 on Smiles and e& UAE channels. Free first year, then AED 500 + VAT, waivable with AED 24,000 annual spend."],travel:["CBD Visa Infinite","Up to 3 points per AED 1, 12 lounge visits, golf, VOX and valet benefits subject to AED 10,000/month retail spend. Free first year, then AED 750 + VAT, waived over AED 100,000 annual spend."]};
  function paintCard(){var v=document.getElementById("bSpend").value,c=cards[v];document.getElementById("bCard").innerHTML='<b>'+c[0]+'</b><div class="note">'+c[1]+' T&Cs apply, subject to bank approval.</div><div class="row"><button type="button" id="bCopyCard">Copy WhatsApp message</button></div>';document.getElementById("bCopyCard").onclick=function(){var msg="Hello, based on your spending I suggest the "+c[0]+". "+c[1]+" Shall I check your eligibility? I just need your monthly salary, company name, salary bank, and any existing cards or loans.";if(navigator.clipboard)navigator.clipboard.writeText(msg);this.textContent="Copied ✓"}}
