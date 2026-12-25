@@ -1374,8 +1374,8 @@ function renderDbr(){
   const box=$("v_dbr");box.textContent="";
   const mk=(lbl,ph)=>[h("label",{class:"f",text:lbl}),h("input",{type:"text",inputmode:"numeric",autocomplete:"off",placeholder:ph})];
   const [l1,sal]=mk("Monthly salary (AED)","e.g. 10000");
-  const [l2,emi]=mk("Total monthly EMI / loans (AED)","0");
-  const [l3,lim]=mk("Existing credit card limits, total (AED)","0");
+  const [l2,emi]=mk("Monthly EMI / loan payments (AED)","0");
+  const [l3,lim]=mk("Total credit card limits (AED)","0");
   const [l4,nw]=mk("New card limit being applied (AED, optional)","0");
   const out=h("div",{class:"dbrbox"}),note=h("div",{class:"note"});
   const lowMsg=h("div",{class:"note",style:"color:var(--bad);font-weight:600;display:none",text:"Below AED "+MIN_NEW_CARD.toLocaleString()+" minimum"});
@@ -1405,9 +1405,19 @@ function renderDbr(){
   const cardsCard=h("div",{class:"card"},h("h2",{text:"Each card limit"}),
     h("div",{class:"note",style:"margin:0 0 4px",text:"Enter the limit of every card. They add up into the total above."}),
     rowsBox,h("div",{class:"row"},addBtn),totTxt);
-  box.append(h("h1",{text:"DBR calculation"}),
-    h("div",{class:"sub",text:"Monthly obligations \u00f7 salary. Cards count as "+CARD_PCT+"% of their limit each month. Maximum "+DBR_MAX+"%."}),
-    h("div",{class:"card"},l1,sal,l2,emi,l3,lim,l4,nw,lowMsg,out,note,h("div",{class:"row"},h("button",{type:"button",class:"s",text:"Reset",onclick:renderDbr}))),cardsCard);
+  const calcInp=h("input",{type:"text",inputmode:"numeric",autocomplete:"off",placeholder:"e.g. 10000+15000+5000"});
+  const calcOut=h("div",{class:"note",style:"font-weight:600;margin-top:6px"});
+  const calcBtn=h("button",{type:"button",class:"s",text:"Add limits",onclick:()=>{
+    const parts=String(calcInp.value).split(/[^0-9.]+/).filter(Boolean).map(Number).filter(v=>v>0);
+    const total=parts.reduce((a,b)=>a+b,0);
+    if(total>0){lim.readOnly=false;lim.value=String(total);calcOut.textContent=parts.length+" card"+(parts.length===1?"":"s")+" \u00b7 total AED "+total.toLocaleString()+" added above.";calc()}
+    else calcOut.textContent="Type limits like 10000+15000+5000";
+  }});
+  const calcCard=h("div",{class:"card"},h("h2",{text:"Add existing card limits"}),h("div",{class:"note",text:"Type each card limit with + between them."}),calcInp,h("div",{class:"row"},calcBtn),calcOut);
+  const adv=h("details",{class:"card",style:"padding:14px 18px"},h("summary",{text:"Advanced (optional)",style:"font-weight:600;font-size:16px"}),h("div",{class:"note",text:"New card limit and each card limit, only if needed."}),l4,nw,lowMsg,cardsCard);
+  box.append(h("h1",{text:"DBR check"}),
+    h("div",{class:"sub",text:"Enter 3 numbers. Green = OK, red = too high. Maximum "+DBR_MAX+"%."}),
+    h("div",{class:"card"},l1,sal,l2,emi,l3,lim,out,note,h("div",{class:"row"},h("button",{type:"button",class:"s",text:"Reset",onclick:renderDbr}))),calcCard,adv);
   sync();
 }
 
@@ -5151,7 +5161,7 @@ setTimeout(render,600);
 #aiOv .lead .info{flex:1;min-width:0}
 #aiOv .score{flex:none;width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--pri2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
 #aiOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
-#aiBtn{position:fixed;right:14px;bottom:96px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
+#aiBtn{display:none;position:fixed;right:14px;bottom:96px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
 </style>
 <button id="aiBtn" type="button">🤖 Reply helper</button>
 <script id="ai-module">
@@ -5196,6 +5206,16 @@ function render(){
  };
 }
 document.getElementById("aiBtn").onclick=render;
+setInterval(function(){
+ var box=document.getElementById("v_more");
+ if(!box)return;
+ if(document.getElementById("aiMoreCard"))return;
+ var card=document.createElement("div");card.className="card";card.id="aiMoreCard";
+ card.innerHTML='<h2>🤖 Reply helper</h2><div class="note">Paste a customer reply, get a ready answer. Lead scoring top 10 inside.</div><div class="row"><button type="button" id="aiMoreOpen">Open reply helper</button></div>';
+ var bank=document.getElementById("bankMoreCard");
+ if(bank&&bank.nextSibling)box.insertBefore(card,bank.nextSibling);else box.insertBefore(card,box.children[1]||null);
+ document.getElementById("aiMoreOpen").onclick=render;
+},800);
 })();
 </script>
 <style id="pro-style">
