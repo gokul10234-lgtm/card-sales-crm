@@ -5091,7 +5091,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #simpleOv .score{flex:none;width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--pri2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
 #simpleOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
 #simpleOv .big{width:100%;min-height:56px;font-size:17px;margin:6px 0}
-#modeToggle{position:fixed;left:14px;bottom:96px;z-index:9400;min-height:44px;padding:9px 16px;border-radius:99px;font-weight:800}
+#modeToggle{display:none;position:fixed;left:14px;bottom:96px;z-index:9400;min-height:44px;padding:9px 16px;border-radius:99px;font-weight:800}
 </style>
 <button id="modeToggle" type="button">Simple</button>
 <script id="simple-module">
@@ -5126,7 +5126,7 @@ function render(){
  +'<div class="card"><h2>🔥 Call these first</h2>'+(hot.length?hot.map(function(x){return '<div class="lead"><div class="score">'+x.s+'</div><div class="info"><b>'+esc(x.c.name||"No name")+'</b><div class="note">'+esc(x.c.status)+(x.c.salary?" · AED "+Number(x.c.salary).toLocaleString():"")+(x.c.company?" · "+esc(x.c.company):"")+'</div></div><a class="lnk mini2" href="tel:'+esc(x.c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(x.c,"Hello "+first(x.c)+", this is Gokul. Shall I do a quick credit card eligibility check for you today?")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No open customers yet.</div>')+'</div>'
  +'<button type="button" class="big" id="sSendNext">📲 Send Next on WhatsApp</button>'
  +'<button type="button" class="big s" id="sAdd">➕ Add customer</button>'
- +'<div class="card"><h2>👥 Customers</h2><input type="search" id="sSearch" placeholder="Search name or mobile"><div id="sList"></div><div class="note">'+custs.length.toLocaleString()+' customers total. Tap Full (top-left) for all features.</div></div>'
+ +'<div class="card"><h2>👥 Customers</h2><input type="search" id="sSearch" placeholder="Search name or mobile"><div id="sList"></div><div class="note">'+custs.length.toLocaleString()+' customers total.</div></div><div class="row"><button type="button" class="s" id="sFull">Full mode</button><button type="button" class="s" id="sPro">🚀 Pro tools</button></div>'
  +'</div>';
  document.body.appendChild(ov);
  function paintList(){
@@ -5137,6 +5137,8 @@ function render(){
  document.getElementById("sSearch").oninput=paintList;paintList();
  document.getElementById("sSendNext").onclick=function(){closeOv();var b=[].slice.call(document.querySelectorAll("button")).find(function(x){return /Boost/.test(x.textContent)});if(b)b.click()};
  document.getElementById("sAdd").onclick=function(){closeOv();try{show("today")}catch(e){}setTimeout(function(){var a=document.getElementById("addone");if(a)a.click()},350)};
+ document.getElementById("sFull").onclick=function(){document.getElementById("modeToggle").click()};
+ document.getElementById("sPro").onclick=function(){var b=document.getElementById("proBtn");if(b)b.click()};
 }
 document.getElementById("modeToggle").onclick=function(){try{localStorage.setItem(KEY,isSimple()?"full":"simple")}catch(e){}render()};
 setTimeout(render,600);
@@ -5202,7 +5204,7 @@ document.getElementById("aiBtn").onclick=render;
 #proOv .lead{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}
 #proOv .lead .info{flex:1;min-width:0}
 #proOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
-#proBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
+#proBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
 </style>
 <button id="proBtn" type="button">🚀 Pro</button>
 <script id="pro-module">
