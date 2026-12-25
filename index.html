@@ -5081,4 +5081,65 @@ function addNav(){var nav=document.querySelector(".nav");if(!nav||document.getEl
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addNav);else addNav();
 })();
 </script>
+<style id="simple-style">
+#simpleOv{position:fixed;inset:0;z-index:8000;background:var(--bg);overflow-y:auto;padding:18px 14px 110px}
+#simpleOv .wrap{max-width:860px;margin:0 auto}
+#simpleOv .bar{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 12px}
+#simpleOv .bar i{display:block;height:100%;background:linear-gradient(90deg,#9db80f,#d7ea3f);border-radius:99px}
+#simpleOv .lead{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}
+#simpleOv .lead .info{flex:1;min-width:0}
+#simpleOv .score{flex:none;width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--pri2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+#simpleOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
+#simpleOv .big{width:100%;min-height:56px;font-size:17px;margin:6px 0}
+#modeToggle{position:fixed;top:14px;left:14px;z-index:9500;min-height:44px;padding:9px 16px;border-radius:99px;font-weight:800}
+</style>
+<button id="modeToggle" type="button">Simple</button>
+<script id="simple-module">
+(function(){
+"use strict";
+var KEY="cardcrm_simple_v1";
+function isSimple(){try{return localStorage.getItem(KEY)!=="full"}catch(e){return true}}
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function day(ts){var d=new Date(ts||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function openC(c){return !["Approved","Not possible","Not eligible","Not interested","Lost"].includes(c.status)}
+function waLink(c,msg){var n=String(c.mobile||"").replace(/\D/g,"");if(n.startsWith("0"))n="971"+n.slice(1);if(n.length===9)n="971"+n;return "https://wa.me/"+n+"?text="+encodeURIComponent(msg)}
+function first(c){return (c.name||"there").split(/\s+/)[0]}
+function hotScore(c){try{return score(c)}catch(e){return 0}}
+function paintBtn(){document.getElementById("modeToggle").textContent=isSimple()?"✨ Simple":"Full"}
+function closeOv(){var o=document.getElementById("simpleOv");if(o)o.remove()}
+function render(){
+ closeOv();paintBtn();
+ if(!isSimple())return;
+ var custs=(typeof db!=="undefined"&&db.customers)||[];
+ var todayK=day();
+ var B={};try{B=JSON.parse(localStorage.getItem("cardcrm_boost_v1"))||{}}catch(e){}
+ var man=(B.daily&&B.daily[todayK])||{};
+ var calls=custs.reduce(function(t,c){return t+(c.callLog||[]).filter(function(x){return day(x.ts)===todayK}).length},0);
+ var wa=((typeof db!=="undefined"&&db.waDaily&&db.waDaily[todayK])||[]).length;
+ var apps=custs.reduce(function(t,c){return t+(c.apps||[]).filter(function(a){return day(a.ts)===todayK}).length},0);
+ var qual=custs.filter(function(c){return day(c.updatedTs)===todayK&&["Interested","Eligible for CBD","Documents collected"].includes(c.status)}).length;
+ var targets=[["conversations","New conversations",30,calls+wa],["followups","Follow-ups",15,0],["referrals","Referral asks",8,0],["qualified","Qualified leads",5,qual],["applications","Applications",3,apps]];
+ var hot=custs.filter(openC).map(function(c){return{c:c,s:hotScore(c)}}).sort(function(a,b){return b.s-a.s}).slice(0,5);
+ var ov=document.createElement("div");ov.id="simpleOv";
+ ov.innerHTML='<div class="wrap"><div class="top"><h1>Today</h1><span class="note">'+new Date().toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"})+'</span></div>'
+ +'<div class="card"><h2>🎯 Today target</h2>'+targets.map(function(t){var v=t[3]+(man[t[0]]||0);return '<div><div class="top"><span>'+t[1]+'</span><b>'+v+' / '+t[2]+'</b></div><div class="bar"><i style="width:'+Math.min(100,Math.round(v/t[2]*100))+'%"></i></div></div>'}).join("")+'</div>'
+ +'<div class="card"><h2>🔥 Call these first</h2>'+(hot.length?hot.map(function(x){return '<div class="lead"><div class="score">'+x.s+'</div><div class="info"><b>'+esc(x.c.name||"No name")+'</b><div class="note">'+esc(x.c.status)+(x.c.salary?" · AED "+Number(x.c.salary).toLocaleString():"")+(x.c.company?" · "+esc(x.c.company):"")+'</div></div><a class="lnk mini2" href="tel:'+esc(x.c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(x.c,"Hello "+first(x.c)+", this is Gokul. Shall I do a quick credit card eligibility check for you today?")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No open customers yet.</div>')+'</div>'
+ +'<button type="button" class="big" id="sSendNext">📲 Send Next on WhatsApp</button>'
+ +'<button type="button" class="big s" id="sAdd">➕ Add customer</button>'
+ +'<div class="card"><h2>👥 Customers</h2><input type="search" id="sSearch" placeholder="Search name or mobile"><div id="sList"></div><div class="note">'+custs.length.toLocaleString()+' customers total. Tap Full (top-left) for all features.</div></div>'
+ +'</div>';
+ document.body.appendChild(ov);
+ function paintList(){
+  var q=(document.getElementById("sSearch").value||"").toLowerCase();
+  var list=custs.filter(function(c){return !q||String(c.name||"").toLowerCase().includes(q)||String(c.mobile||"").includes(q)}).slice(0,20);
+  document.getElementById("sList").innerHTML=list.length?list.map(function(c){return '<div class="lead"><div class="info"><b>'+esc(c.name||"No name")+'</b><div class="note">'+esc(c.mobile||"")+' · '+esc(c.status||"")+(c.salary?" · AED "+Number(c.salary).toLocaleString():"")+'</div></div><a class="lnk mini2" href="tel:'+esc(c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(c,"Hello "+first(c)+", this is Gokul.")+'">WhatsApp</a></div>'}).join(""):'<div class="note">No match.</div>';
+ }
+ document.getElementById("sSearch").oninput=paintList;paintList();
+ document.getElementById("sSendNext").onclick=function(){closeOv();var b=[].slice.call(document.querySelectorAll("button")).find(function(x){return /Boost/.test(x.textContent)});if(b)b.click()};
+ document.getElementById("sAdd").onclick=function(){closeOv();try{show("today")}catch(e){}setTimeout(function(){var a=document.getElementById("addone");if(a)a.click()},350)};
+}
+document.getElementById("modeToggle").onclick=function(){try{localStorage.setItem(KEY,isSimple()?"full":"simple")}catch(e){}render()};
+setTimeout(render,600);
+})();
+</script>
 </body></html>
