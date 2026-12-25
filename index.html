@@ -5196,4 +5196,89 @@ function render(){
 document.getElementById("aiBtn").onclick=render;
 })();
 </script>
+<style id="pro-style">
+#proOv{position:fixed;inset:0;z-index:9200;background:var(--bg);overflow-y:auto;padding:18px 14px 110px}
+#proOv .wrap{max-width:860px;margin:0 auto}
+#proOv .lead{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}
+#proOv .lead .info{flex:1;min-width:0}
+#proOv .mini2{flex:none;min-height:44px;padding:9px 14px;border-radius:12px}
+#proBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:9400;min-height:52px;padding:12px 18px;border-radius:99px;font-weight:800}
+</style>
+<button id="proBtn" type="button">🚀 Pro</button>
+<script id="pro-module">
+(function(){
+"use strict";
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function day(ts){var d=new Date(ts||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function openC(c){return !["Approved","Not possible","Not eligible","Not interested","Lost"].includes(c.status)}
+function waLink(c,msg){var n=String(c.mobile||"").replace(/\D/g,"");if(n.startsWith("0"))n="971"+n.slice(1);if(n.length===9)n="971"+n;return "https://wa.me/"+n+"?text="+encodeURIComponent(msg)}
+function first(c){return (c.name||"there").split(/\s+/)[0]}
+function sc(c){try{return score(c)}catch(e){return 0}}
+function row(c,note,msg){return '<div class="lead"><div class="info"><b>'+esc(c.name||"No name")+'</b><div class="note">'+esc(note)+'</div></div><a class="lnk mini2" href="tel:'+esc(c.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="'+waLink(c,msg||("Hello "+first(c)+", this is Gokul."))+'">WhatsApp</a></div>'}
+function render(){
+ var old=document.getElementById("proOv");if(old)old.remove();
+ var custs=(typeof db!=="undefined"&&db.customers)||[];
+ var todayK=day();
+ var sorted=custs.filter(openC).slice().sort(function(a,b){return sc(b)-sc(a)});
+ var newList=sorted.filter(function(c){return ["New","Contacted"].includes(c.status)}).slice(0,30);
+ var fuList=custs.filter(function(c){return openC(c)&&c.followUp&&c.followUp<=todayK}).sort(function(a,b){return a.followUp<b.followUp?-1:1}).slice(0,15);
+ var refList=custs.filter(function(c){return c.status==="Approved"||c.status==="Interested"}).slice(0,8);
+ var docList=custs.filter(function(c){return openC(c)&&["Interested","Eligible for CBD","Documents collected"].includes(c.status)&&(Date.now()-(c.updatedTs||c.createdTs||Date.now()))>2*864e5}).slice(0,10);
+ var apps=[];custs.forEach(function(c){(c.apps||[]).forEach(function(a){apps.push({c:c,a:a})})});
+ var approved=apps.filter(function(x){return x.a.status==="Approved"});
+ var thisMonth=approved.filter(function(x){var d=new Date(x.a.doneTs||x.a.ts);var n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()});
+ var commission=thisMonth.reduce(function(t,x){return t+(Number(x.a.commission)||Number(x.a.payOut)||0)},0);
+ var clawSoon=approved.filter(function(x){try{var l=clawInfo(x.a).left;return l>0&&l<=7}catch(e){return false}});
+ var applied=apps.filter(function(x){return x.a.status!=="Approved"}).sort(function(a,b){return (a.a.ts||0)-(b.a.ts||0)}).slice(0,15);
+ var referrals=custs.filter(function(c){return c.referredBy});
+ var byStatus=function(s){return custs.filter(function(c){return c.status===s}).length};
+ var qualified=byStatus("Interested")+byStatus("Eligible for CBD")+byStatus("Documents collected");
+ var appliedN=byStatus("Applied")+approved.length;
+ var pct=function(a,b){return b?Math.round(a/b*100)+"%":"—"};
+ var sess=null;try{sess=JSON.parse(localStorage.getItem("crm_sb_sess")||"null")}catch(e){}
+ var lastSync=Number(localStorage.getItem("crm_sb_last")||0);
+ var top=sorted[0];
+ var ov=document.createElement("div");ov.id="proOv";
+ ov.innerHTML='<div class="wrap"><div class="top"><h1>🚀 Pro tools</h1><button type="button" class="s mini2" id="proClose">Close</button></div>'
+ +'<div class="card"><h2>📅 Daily planner</h2><div class="note">New conversations: '+newList.length+' ready · Follow-ups due: '+fuList.length+' · Referral asks: '+refList.length+' ready</div>'
+ +'<h3>Follow-ups due</h3>'+(fuList.length?fuList.map(function(c){return row(c,c.status+" · due "+c.followUp,"Hello "+first(c)+", following up on the credit card. Shall I check your eligibility today?")}).join(""):'<div class="note">None due. 🎉</div>')
+ +'<h3>Referral asks</h3>'+(refList.length?refList.map(function(c){return row(c,c.status,"Hello "+first(c)+", thank you for your trust. Do you know a colleague or friend who may want a free credit card eligibility check? Please share my number.")}).join(""):'<div class="note">No approved/interested customers yet.</div>')
+ +'<div class="note">Use 📲 Send Next in Boost for the 30 new conversations, best first.</div></div>'
+ +'<div class="card"><h2>🔔 Smart reminders</h2>'
+ +(docList.length?'<h3>Documents / no update 2+ days</h3>'+docList.map(function(c){return row(c,c.status+" · "+Math.floor((Date.now()-(c.updatedTs||c.createdTs))/864e5)+" days","Hello "+first(c)+", to proceed please share the pending documents. I will guide you step by step.")}).join(""):'<div class="note">No stale document cases.</div>')
+ +(clawSoon.length?'<h3>Clawback ending within 7 days</h3>'+clawSoon.map(function(x){return row(x.c,"Approved · clawback ends soon","Hello "+first(x.c)+", hope your card is working well. Please keep using it for your regular spending.")}).join(""):'')
+ +'</div>'
+ +'<div class="card"><h2>💰 Commission</h2><div class="top"><span>Approved this month</span><b>'+thisMonth.length+'</b></div><div class="top"><span>Commission recorded</span><b>AED '+commission.toLocaleString()+'</b></div><div class="top"><span>Total approved</span><b>'+approved.length+'</b></div><div class="note">Clawback default 60 days from approval. Record commission per application in Full mode.</div></div>'
+ +'<div class="card"><h2>📊 Funnel</h2><div class="top"><span>Customers</span><b>'+custs.length.toLocaleString()+'</b></div><div class="top"><span>Qualified</span><b>'+qualified+' ('+pct(qualified,custs.length)+')</b></div><div class="top"><span>Applied</span><b>'+appliedN+' ('+pct(appliedN,qualified)+')</b></div><div class="top"><span>Approved</span><b>'+approved.length+' ('+pct(approved.length,appliedN)+')</b></div></div>'
+ +'<div class="card"><h2>🏦 Application tracker</h2>'+(applied.length?applied.map(function(x){return row(x.c,(x.a.bank||"Bank")+" · "+x.a.status+" · "+Math.max(0,Math.floor((Date.now()-(x.a.ts||Date.now()))/864e5))+" days waiting","Hello "+first(x.c)+", your application is with the bank. I will update you as soon as I hear.")}).join(""):'<div class="note">No pending applications recorded.</div>')+'</div>'
+ +'<div class="card"><h2>👥 Referrals</h2><div class="note">'+referrals.length+' customers came by referral.</div>'+referrals.slice(0,8).map(function(c){return row(c,"Referred by "+c.referredBy+" · "+c.status)}).join("")+'</div>'
+ +'<div class="card"><h2>🧮 DBR + card matcher</h2><label class="f">Monthly salary (AED)</label><input type="number" id="proSal" placeholder="12000"><label class="f">Monthly EMI / loan payments (AED)</label><input type="number" id="proEmi" placeholder="1000"><label class="f">Spends most on</label><select id="proSpend"><option value="family">Groceries, bills, education, fuel</option><option value="online">Amazon, Netflix, Noon, Careem</option><option value="smiles">e& / Smiles</option><option value="travel">Travel / premium</option></select><div class="row"><button type="button" id="proCalc">Check</button></div><div id="proOut"></div></div>'
+ +(top?'<div class="card"><h2>📞 Call outcome — '+esc(top.name||"top customer")+'</h2><div class="note">'+esc(top.status)+(top.salary?" · AED "+Number(top.salary).toLocaleString():"")+'</div><div class="row"><a class="lnk mini2" href="tel:'+esc(top.mobile)+'">Call now</a></div><div class="row"><button type="button" class="s mini2" data-out="noanswer">No answer</button><button type="button" class="s mini2" data-out="busy">Busy</button><button type="button" class="s mini2" data-out="interested">Interested</button><button type="button" class="s mini2" data-out="later">Call later</button></div><div class="note" id="proOutMsg"></div></div>':'')
+ +'<div class="card"><h2>☁️ Sync health</h2><div class="top"><span>Customers on this phone</span><b>'+custs.length.toLocaleString()+'</b></div><div class="top"><span>Cloud sign-in</span><b>'+(sess?esc(sess.email||"Signed in"):"Not signed in")+'</b></div><div class="top"><span>Last sync</span><b>'+(lastSync?new Date(lastSync).toLocaleString():"Never")+'</b></div><div class="note">'+(sess?"Auto-sync uploads changes after you use Upload/Download once.":"Go to Full mode → More → Data → Cloud sync → Create account → Upload this phone to cloud.")+'</div></div>'
+ +'</div>';
+ document.body.appendChild(ov);
+ document.getElementById("proClose").onclick=function(){ov.remove()};
+ document.getElementById("proCalc").onclick=function(){
+  var sal=Number(document.getElementById("proSal").value)||0,emi=Number(document.getElementById("proEmi").value)||0;
+  var dbr=sal?Math.round(emi/sal*100):0;
+  var cards={family:"CBD Super Saver — up to 10% cashback on groceries, bills, education and fuel (cap AED 600/month), free first year then AED 400 + VAT.",online:"CBD One — no annual fee, up to AED 135/month cashback on eligible brands, AED 5,000 minimum spend to earn.",smiles:"CBD Smiles Signature — 10 points per AED 1 on Smiles/e&, free first year then AED 500 + VAT waivable at AED 24,000 yearly spend.",travel:"CBD Visa Infinite — premium travel benefits subject to AED 10,000/month spend, free first year then AED 750 + VAT waived over AED 100,000 yearly."};
+  var card=cards[document.getElementById("proSpend").value];
+  var verdict=!sal?"Enter salary.":dbr<=50?"DBR looks within the usual 50% limit — still subject to bank checks.":"DBR is above 50% — approval may be difficult until obligations reduce.";
+  var msg="Based on your salary and spending, I suggest: "+card+" Shall I do a free eligibility check? Approval is subject to bank checks and T&Cs.";
+  document.getElementById("proOut").innerHTML='<div class="note" style="margin-top:10px"><b>DBR: '+dbr+'%</b> — '+esc(verdict)+'</div><textarea id="proMsg" rows="5">'+esc(msg)+'</textarea><div class="row"><button type="button" id="proCopy">Copy WhatsApp message</button></div>';
+  document.getElementById("proCopy").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(document.getElementById("proMsg").value);this.textContent="Copied ✓"};
+ };
+ ov.querySelectorAll("[data-out]").forEach(function(b){b.onclick=function(){
+  if(!top)return;var o=b.dataset.out;
+  top.callLog=top.callLog||[];top.callLog.push({ts:Date.now(),outcome:o});
+  var add=o==="interested"?1:o==="busy"?1:o==="later"?3:1;
+  top.followUp=day(Date.now()+add*864e5);
+  if(o==="interested"&&top.status!=="Approved")top.status="Interested";
+  top.updatedTs=Date.now();try{persist()}catch(e){}
+  document.getElementById("proOutMsg").textContent="Saved: "+o+" · next follow-up "+top.followUp;
+ }});
+}
+document.getElementById("proBtn").onclick=render;
+})();
+</script>
 </body></html>
