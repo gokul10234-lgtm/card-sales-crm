@@ -5016,7 +5016,7 @@ if(cur==="today")window.renderToday();
 var BKEY="cardcrm_boost_v1";
 function loadB(){try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return{}}}
 function saveB(){try{localStorage.setItem(BKEY,JSON.stringify(B))}catch(e){}}
-var B=loadB();B.daily=B.daily||{};B.seq=B.seq||{};B.payout=B.payout||300;B.sendNext=B.sendNext||{date:'',sent:{},skip:{}};B.hotLeads=B.hotLeads||[];if(B.sendMsgV!==3){B.sendMsg="Hi {name}, I’m Gokul. I help with credit cards in the UAE 💳\n\nCashback on groceries, bills, fuel and online shopping. No annual fee options also available.\n\n✅ No documents to share\n✅ No office verification\n✅ 100% digital process\n✅ Instant approval check\n✅ Know your credit limit in 10 minutes\n\nCheck eligibility here: https://eligibility-check.netlify.app/\n\nOr reply your salary, company name, and salary bank. I’ll suggest the best card for you.\n\nApproval subject to bank checks.";B.sendMsgV=3;saveB()}
+var B=loadB();B.daily=B.daily||{};B.seq=B.seq||{};B.payout=B.payout||300;B.sendNext=B.sendNext||{date:'',sent:{},skip:{}};B.hotLeads=B.hotLeads||[];if(B.sendMsgV!==4){B.sendMsg="Hi {name}, I’m Gokul. I help with credit cards in the UAE 💳\n\nCashback on groceries, bills, fuel and online shopping. No annual fee options also available.\n\n✅ No documents to share\n✅ No office verification\n✅ 100% digital process\n✅ Instant approval check\n✅ Know your credit limit in 10 minutes\n\nCheck eligibility here: https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html\n\nOr reply your salary, company name, and salary bank. I’ll suggest the best card for you.\n\nApproval subject to bank checks.";B.sendMsgV=4;saveB()}
 try{if(!B.cb60){if(typeof db!=="undefined"&&db.custom&&Number(db.custom.cbDays)===90){db.custom.cbDays=60;persist()}B.cb60=true;saveB()}}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function day(ts){var d=new Date(ts||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -5050,7 +5050,7 @@ function render(){
  var snMsg=snCur?B.sendMsg.replace(/\{name\}/g,first(snCur)):"";
  var ov=document.createElement("div");ov.id="boostOv";
  ov.innerHTML='<div class="wrap"><div class="top"><h1>Sales boost</h1><button type="button" class="s mini2" id="bClose">Close</button></div>'
- +'<div class="card"><h2>🔥 Hot leads — eligibility link</h2><div class="note">Share your link: https://eligibility-check.netlify.app/ — when a customer checks eligibility, add them here as a hot lead and call within 10 minutes.</div><div class="row"><button type="button" id="bHotCopy">Copy eligibility message</button><button type="button" class="s" id="bHotNotify">🔔 Enable notifications</button></div><label class="f">Customer name</label><input type="text" id="bHotName" placeholder="Name"><label class="f">Mobile</label><input type="tel" id="bHotMobile" placeholder="05x xxx xxxx"><label class="f">Salary (AED, optional)</label><input type="number" id="bHotSalary" placeholder="10000"><div class="row"><button type="button" id="bHotAdd">🔥 Add hot lead</button></div><div id="bHotList">'+(B.hotLeads.filter(function(x){return !x.done}).length?B.hotLeads.filter(function(x){return !x.done}).map(function(x){return '<div class="lead"><div class="score">🔥</div><div class="info"><b>'+esc(x.name||"No name")+'</b><div class="note">'+esc(x.mobile||"")+(x.salary?" · AED "+Number(x.salary).toLocaleString():"")+' · '+new Date(x.ts).toLocaleString()+'</div></div><a class="lnk mini2" href="tel:'+esc(x.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="https://wa.me/'+String(x.mobile||"").replace(/[^0-9]/g,"")+'?text='+encodeURIComponent("Hi "+(x.name||"")+", this is Gokul. Thanks for checking your eligibility. Shall I suggest the best card for you?")+'">WhatsApp</a><button type="button" class="s mini2" data-hotdone="'+x.id+'">Done</button></div>'}).join(""):'<div class="note">No hot leads yet.</div>')+'</div></div>'
+ +'<div class="card"><h2>🔥 Hot leads — eligibility link</h2><div class="note">Share your link: https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html — when a customer checks eligibility, add them here as a hot lead and call within 10 minutes.</div><div class="note" id="bEligStats">Link opens: — · Eligibility leads: —</div><div class="row"><button type="button" id="bEligSync">🔄 Sync eligibility leads</button><button type="button" class="s" id="bEligSql">Copy database setup SQL</button></div><div class="row"><button type="button" id="bHotCopy">Copy eligibility message</button><button type="button" class="s" id="bHotNotify">🔔 Enable notifications</button></div><label class="f">Customer name</label><input type="text" id="bHotName" placeholder="Name"><label class="f">Mobile</label><input type="tel" id="bHotMobile" placeholder="05x xxx xxxx"><label class="f">Salary (AED, optional)</label><input type="number" id="bHotSalary" placeholder="10000"><div class="row"><button type="button" id="bHotAdd">🔥 Add hot lead</button></div><div id="bHotList">'+(B.hotLeads.filter(function(x){return !x.done}).length?B.hotLeads.filter(function(x){return !x.done}).map(function(x){return '<div class="lead"><div class="score">🔥</div><div class="info"><b>'+esc(x.name||"No name")+'</b><div class="note">'+esc(x.mobile||"")+(x.salary?" · AED "+Number(x.salary).toLocaleString():"")+' · '+new Date(x.ts).toLocaleString()+'</div></div><a class="lnk mini2" href="tel:'+esc(x.mobile)+'">Call</a><a class="lnk wa mini2" target="_blank" href="https://wa.me/'+String(x.mobile||"").replace(/[^0-9]/g,"")+'?text='+encodeURIComponent("Hi "+(x.name||"")+", this is Gokul. Thanks for checking your eligibility. Shall I suggest the best card for you?")+'">WhatsApp</a><button type="button" class="s mini2" data-hotdone="'+x.id+'">Done</button></div>'}).join(""):'<div class="note">No hot leads yet.</div>')+'</div></div>'
  +'<div class="card"><h2>📲 Send Next (WhatsApp)</h2><div class="note">One tap at a time — you press send in WhatsApp. Sent today: <b>'+snSent+' / 30</b> · Queue: '+snQueue.length+' open customers, best first. Only message people who agreed to be contacted, 9am–6pm.</div>'
  +(snCur?'<div class="lead"><div class="score">'+snQueue[0].s+'</div><div class="info"><b>'+esc(snCur.name||"No name")+'</b><div class="note">'+esc(snCur.status)+(snCur.salary?" · AED "+Number(snCur.salary).toLocaleString():"")+(snCur.company?" · "+esc(snCur.company):"")+'</div></div></div><label class="f">Message ({name} fills automatically)</label><textarea id="bSnMsg" rows="5">'+esc(B.sendMsg)+'</textarea><div class="row"><a class="lnk wa" target="_blank" id="bSnOpen" href="'+waLink(snCur,snMsg)+'">Open WhatsApp</a></div><div class="row"><button type="button" id="bSnDone">✅ Sent — next</button><button type="button" class="s" id="bSnSkip">Skip</button><button type="button" class="s" id="bSnOpt">Opt out</button></div>'
  :'<div class="note">Queue finished for today. 🎉</div>')
@@ -5068,7 +5068,29 @@ function render(){
  +'</div>';
  document.body.appendChild(ov);
  document.getElementById("bClose").onclick=function(){ov.remove()};
- document.getElementById("bHotCopy").onclick=function(){var m="Hi, check your credit card eligibility in 1 minute: https://eligibility-check.netlify.app/\nNo documents to share, 100% digital, know your credit limit in 10 minutes.";if(navigator.clipboard)navigator.clipboard.writeText(m);this.textContent="Copied ✓"};
+ document.getElementById("bEligSql").onclick=function(){var sql="create table if not exists public.eligibility_leads (id bigint generated always as identity primary key, created_at timestamptz default now(), name text, mobile text, salary numeric, company text, salary_bank text, card_limit numeric, emi numeric, source text);\ncreate table if not exists public.link_opens (id bigint generated always as identity primary key, created_at timestamptz default now(), page text, user_agent text);\nalter table public.eligibility_leads enable row level security;\nalter table public.link_opens enable row level security;\ndrop policy if exists \"anon insert leads\" on public.eligibility_leads;\ncreate policy \"anon insert leads\" on public.eligibility_leads for insert to anon with check (true);\ndrop policy if exists \"owner read leads\" on public.eligibility_leads;\ncreate policy \"owner read leads\" on public.eligibility_leads for select to authenticated using (true);\ndrop policy if exists \"anon insert opens\" on public.link_opens;\ncreate policy \"anon insert opens\" on public.link_opens for insert to anon with check (true);\ndrop policy if exists \"owner read opens\" on public.link_opens;\ncreate policy \"owner read opens\" on public.link_opens for select to authenticated using (true);";if(navigator.clipboard)navigator.clipboard.writeText(sql);this.textContent="SQL copied ✓"};
+ document.getElementById("bEligSync").onclick=async function(){
+  var st=document.getElementById("bEligStats");st.textContent="Syncing eligibility leads…";
+  try{
+   var r=await sbReq("eligibility_leads?select=*&order=created_at.desc&limit=100");var leads=await r.json();
+   var r2=await sbReq("link_opens?select=id&limit=1",{headers:{Prefer:"count=exact",Range:"0-0"}});
+   var m=(r2.headers.get("content-range")||"").match(/\/(\d+)$/);var opens=m?Number(m[1]):0;
+   B.eligSeen=B.eligSeen||[];var added=0;
+   leads.forEach(function(L){
+    if(!B.hotLeads.find(function(x){return String(x.id)==="elig-"+L.id})){B.hotLeads.unshift({id:"elig-"+L.id,name:L.name,mobile:L.mobile,salary:L.salary,ts:new Date(L.created_at).getTime(),done:false})}
+    var digits=String(L.mobile||"").replace(/[^0-9]/g,"");
+    if(digits&&typeof db!=="undefined"&&!db.customers.find(function(c){return String(c.mobile||"").replace(/[^0-9]/g,"").slice(-9)===digits.slice(-9)})){
+     db.customers.unshift(newCust({name:L.name||"",mobile:L.mobile||"",salary:Number(L.salary)||0,company:L.company||"",emi:Number(L.emi)||0,totalLimit:Number(L.card_limit)||0,status:"Interested",remarks:"Eligibility link lead · Salary bank: "+(L.salary_bank||"")}));
+     added++;
+    }
+    if(!B.eligSeen.includes(L.id)){B.eligSeen.push(L.id);if("Notification" in window&&Notification.permission==="granted"){try{new Notification("🔥 New eligibility lead",{body:(L.name||L.mobile)+" · AED "+(L.salary||"")+" salary. Call now!"})}catch(e){}}}
+   });
+   saveB();if(typeof persist==="function")persist();
+   st.textContent="Link opens: "+opens+" · Eligibility leads: "+leads.length+" · New customers added: "+added;
+   setTimeout(render,1200);
+  }catch(e){st.textContent="Sync failed: "+e.message+" — sign in to Cloud sync and run the database setup SQL first."}
+ };
+ document.getElementById("bHotCopy").onclick=function(){var m="Hi, check your credit card eligibility in 1 minute: https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html\nNo documents to share, 100% digital, know your credit limit in 10 minutes.";if(navigator.clipboard)navigator.clipboard.writeText(m);this.textContent="Copied ✓"};
  document.getElementById("bHotNotify").onclick=function(){if(!("Notification" in window)){alert("Notifications not supported in this browser.");return}Notification.requestPermission().then(function(p){alert(p==="granted"?"Notifications ON 🔔 You will get an alert for new hot leads added here.":"Notifications not allowed. Enable them in browser settings.")})};
  document.getElementById("bHotAdd").onclick=function(){
   var name=document.getElementById("bHotName").value.trim(),mobile=document.getElementById("bHotMobile").value.trim(),salary=document.getElementById("bHotSalary").value;
@@ -5160,7 +5182,7 @@ function render(){
  document.getElementById("sSearch").oninput=paintList;paintList();
  document.getElementById("sSendNext").onclick=function(){closeOv();var b=[].slice.call(document.querySelectorAll("button")).find(function(x){return /Boost/.test(x.textContent)});if(b)b.click()};
  document.getElementById("sAdd").onclick=function(){closeOv();try{show("today")}catch(e){}setTimeout(function(){var a=document.getElementById("addone");if(a)a.click()},350)};
- document.getElementById("sElig").onclick=function(){window.open("https://eligibility-check.netlify.app","_blank")};
+ document.getElementById("sElig").onclick=function(){window.open("https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html","_blank")};
  document.getElementById("sFull").onclick=function(){document.getElementById("modeToggle").click()};
  document.getElementById("sPro").onclick=function(){var b=document.getElementById("proBtn");if(b)b.click()};
 }
@@ -5426,11 +5448,11 @@ document.getElementById("bankBtn").onclick=render;
 setInterval(function(){
  var box=document.getElementById("v_more");if(!box||document.getElementById("eligMoreCard"))return;
  var card=document.createElement("div");card.className="card";card.id="eligMoreCard";
- card.innerHTML='<h2>✅ Eligibility check link</h2><div class="note">Share with customers: https://eligibility-check.netlify.app</div><div class="row"><button type="button" id="eligOpen">Open</button><button type="button" class="s" id="eligCopy">Copy WhatsApp message</button></div>';
+ card.innerHTML='<h2>✅ Eligibility check link</h2><div class="note">Share with customers: https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html</div><div class="row"><button type="button" id="eligOpen">Open</button><button type="button" class="s" id="eligCopy">Copy WhatsApp message</button></div>';
  box.insertBefore(card,box.children[1]||null);
- document.getElementById("eligOpen").onclick=function(){window.open("https://eligibility-check.netlify.app","_blank")};
+ document.getElementById("eligOpen").onclick=function(){window.open("https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html","_blank")};
  document.getElementById("eligCopy").onclick=function(){
-  var msg="Hi! Check your credit card eligibility here: https://eligibility-check.netlify.app\nIt takes 1 minute. Approval is subject to bank checks and T&Cs. Never share OTP, PIN or CVV with anyone.";
+  var msg="Hi! Check your credit card eligibility here: https://gokul10234-lgtm.github.io/card-sales-crm/eligibility.html\nIt takes 1 minute. Approval is subject to bank checks and T&Cs. Never share OTP, PIN or CVV with anyone.";
   if(navigator.clipboard)navigator.clipboard.writeText(msg);
   this.textContent="Copied ✓";
  };

@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credit Card Eligibility Check</title>
+<style>body{font-family:system-ui,sans-serif;background:#0a0f05;color:#fff;margin:0;padding:20px}main{max-width:480px;margin:auto}h1{font-size:28px}.card{background:#16200c;border:1px solid #334d16;border-radius:18px;padding:20px}label{display:block;margin:14px 0 6px;color:#cfe8a8}input,select{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #445c22;background:#0f1708;color:#fff;font-size:16px}button{width:100%;padding:16px;margin-top:20px;border:0;border-radius:14px;background:#b6f34a;color:#142100;font-size:17px;font-weight:700}.note{color:#b9c9a3;font-size:14px;line-height:1.5}.ok{color:#b6f34a;font-weight:700}</style></head>
+<body><main><h1>💳 Credit Card Eligibility Check</h1><p class="note">No documents to share · 100% digital · Know your credit limit in 10 minutes</p>
+<div class="card" id="form">
+<label>Your name</label><input id="name" autocomplete="name">
+<label>Mobile number</label><input id="mobile" type="tel" autocomplete="tel" placeholder="05x xxx xxxx">
+<label>Monthly salary (AED)</label><input id="salary" type="number" inputmode="numeric">
+<label>Company name</label><input id="company">
+<label>Salary bank</label><input id="salaryBank">
+<label>Total existing card limits (AED)</label><input id="cardLimit" type="number" inputmode="numeric" value="0">
+<label>Monthly EMI / loans (AED)</label><input id="emi" type="number" inputmode="numeric" value="0">
+<button id="submit">Check my eligibility</button>
+<p class="note">Approval subject to bank checks and T&amp;Cs.</p></div>
+<div class="card" id="done" style="display:none"><p class="ok">✅ Received!</p><p>Gokul will contact you shortly with your best card option.</p><button id="wa">Continue on WhatsApp</button></div>
+</main><script>
+const SB="https://gwrsvgxpetuwryiztabz.supabase.co",KEY="sb_publishable_u_haa_cUtqafsNar48CbqA_JWRfLV-y";
+async function post(table,row){try{await fetch(SB+"/rest/v1/"+table,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(row)})}catch(e){}}
+post("link_opens",{page:"eligibility",user_agent:navigator.userAgent.slice(0,200)});
+document.getElementById("submit").onclick=async()=>{
+ const v=id=>document.getElementById(id).value.trim();
+ if(!v("name")||!v("mobile")||!v("salary")){alert("Please enter name, mobile and salary");return}
+ const row={name:v("name"),mobile:v("mobile"),salary:Number(v("salary"))||0,company:v("company"),salary_bank:v("salaryBank"),card_limit:Number(v("cardLimit"))||0,emi:Number(v("emi"))||0,source:"eligibility-link"};
+ await post("eligibility_leads",row);
+ document.getElementById("form").style.display="none";document.getElementById("done").style.display="block";
+ document.getElementById("wa").onclick=()=>location.href="https://wa.me/971527074559?text="+encodeURIComponent("Hi Gokul, I checked my eligibility. Name: "+row.name+", Salary: AED "+row.salary);
+};
+</script></body></html>
