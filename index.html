@@ -737,29 +737,31 @@ function monthList(label,ms,me,key){
   if(label==="Added")items=C.filter(c=>inR(c.createdTs)).map(c=>({c,sub:[c.company,"added "+fd(c.createdTs)].filter(Boolean).join(" \u00b7 ")}));
   else if(label==="Eligible")items=C.filter(c=>inR(c.createdTs)&&c.result==="ok").map(c=>({c,sub:[c.company,c.salary?"salary "+money(c.salary):""].filter(Boolean).join(" \u00b7 ")}));
   else if(label==="Applied")items=ap(x=>inR(x.a.ts));
-  else if(label==="Approved"||label==="Rejected")items=decidedItems(label).filter(x=>inR(x.ts)).map(x=>({c:x.c,a:x.a,ts:x.ts,sub:[[x.a&&x.a.bank,x.a&&x.a.card].filter(Boolean).join(" \u00b7 "),fd(x.ts),x.a&&x.a.commission?money(x.a.commission):""].filter(Boolean).join(" \u00b7 ")}));
+  else if(label==="Approved"||label==="Rejected")items=decidedItems(label).filter(x=>inR(x.ts)&&(!window.__bankFilter||((x.a&&x.a.bank)||"Unknown bank")===window.__bankFilter)).map(x=>({c:x.c,a:x.a,ts:x.ts,sub:[[x.a&&x.a.bank,x.a&&x.a.card].filter(Boolean).join(" \u00b7 "),fd(x.ts),x.a&&x.a.commission?money(x.a.commission):""].filter(Boolean).join(" \u00b7 ")}));
   else if(label==="WhatsApp"){const set=new Set(Object.keys(db.waDaily||{}).filter(k=>k.slice(0,7)===t.slice(0,7)).flatMap(k=>db.waDaily[k]||[]));items=C.filter(c=>set.has(intl(c.mobile))).map(c=>({c,sub:c.company||""}))}
   const cur=new Date(),curKey=cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0");
-  listSheet(label+(!key||key===curKey?" this month":" \u00b7 "+new Date(+key.slice(0,4),+key.slice(5,7)-1,1).toLocaleString([],{month:"long",year:"numeric"})),items);
+  listSheet(label+(window.__bankFilter?" · "+window.__bankFilter:"")+(key==="all"?" — all time":!key||key===curKey?" this month":" \u00b7 "+new Date(+key.slice(0,4),+key.slice(5,7)-1,1).toLocaleString([],{month:"long",year:"numeric"})),items);
 }
 function renderToday(){
   const box=$("v_today");box.textContent="";
   const C=db.customers,now=new Date(),t=today();
   const mk2=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),curKey=mk2(now);
-  const tmKey=/^\d{4}-\d{2}$/.test(window.__tmKey||"")?window.__tmKey:curKey,isCur=tmKey===curKey;
-  const ms=new Date(+tmKey.slice(0,4),+tmKey.slice(5,7)-1,1).getTime(),me=new Date(+tmKey.slice(0,4),+tmKey.slice(5,7),1).getTime(),inR=x=>x>=ms&&x<me;
+  const tmKey=(window.__tmKey==="all"||/^\d{4}-\d{2}$/.test(window.__tmKey||""))?window.__tmKey:curKey,isCur=tmKey===curKey,isAll=tmKey==="all";
+  const ms=isAll?0:new Date(+tmKey.slice(0,4),+tmKey.slice(5,7)-1,1).getTime(),me=isAll?Infinity:new Date(+tmKey.slice(0,4),+tmKey.slice(5,7),1).getTime(),inR=x=>x>=ms&&x<me;
   const apps=C.flatMap(c=>c.apps.map(a=>({c,a})));
   const done=s=>decidedItems(s).filter(x=>inR(x.ts)).length;
-  const waKeys=Object.keys(db.waDaily||{}),waMonth=new Set(waKeys.filter(k=>k.slice(0,7)===tmKey).flatMap(k=>db.waDaily[k]||[])).size,waAll=waKeys.reduce((n,k)=>n+(db.waDaily[k]||[]).length,0);
+  const waKeys=Object.keys(db.waDaily||{}),waMonth=isAll?waKeys.reduce((n,k)=>n+(db.waDaily[k]||[]).length,0):new Set(waKeys.filter(k=>k.slice(0,7)===tmKey).flatMap(k=>db.waDaily[k]||[])).size,waAll=waKeys.reduce((n,k)=>n+(db.waDaily[k]||[]).length,0);
   const monthSet={};monthSet[curKey]=1;
   C.forEach(c=>{if(c.createdTs)monthSet[mk2(new Date(c.createdTs))]=1;(c.apps||[]).forEach(a=>{if(a.ts)monthSet[mk2(new Date(a.ts))]=1;if(a.doneTs)monthSet[mk2(new Date(a.doneTs))]=1})});
   waKeys.forEach(k=>{if(/^\d{4}-\d{2}/.test(k))monthSet[k.slice(0,7)]=1});
   const monthKeys=Object.keys(monthSet).filter(k=>k<=curKey).sort().reverse();
-  const mLab=k=>new Date(+k.slice(0,4),+k.slice(5,7)-1,1).toLocaleString([],{month:"long",year:"numeric"});
-  const msel=h("select",{"aria-label":"Month",onchange:()=>{window.__tmKey=msel.value;window.renderToday()}},monthKeys.map(k=>h("option",{value:k,text:mLab(k)+(k===curKey?" (this month)":"")})));msel.value=tmKey;
+  const mLab=k=>k==="all"?"All approved / all time":new Date(+k.slice(0,4),+k.slice(5,7)-1,1).toLocaleString([],{month:"long",year:"numeric"});
+  const msel=h("select",{"aria-label":"Month",onchange:()=>{window.__tmKey=msel.value;window.renderToday()}},[h("option",{value:"all",text:"All approved (all time)"}),...monthKeys.map(k=>h("option",{value:k,text:mLab(k)+(k===curKey?" (this month)":"")}))]);msel.value=tmKey;
   const stats=[["Added",C.filter(c=>inR(c.createdTs)).length,C.length],["Eligible",C.filter(c=>inR(c.createdTs)&&c.result==="ok").length,C.filter(c=>c.result==="ok").length],["Applied",apps.filter(({a})=>inR(a.ts)).length,apps.length],["Approved",done("Approved"),decidedItems("Approved").length],["Rejected",done("Rejected"),decidedItems("Rejected").length],["WhatsApp",waMonth,waAll]];
+  const bankMap={};decidedItems("Approved").filter(x=>inR(x.ts)).forEach(x=>{const b=(x.a&&x.a.bank)||"Unknown bank";bankMap[b]=(bankMap[b]||0)+1});
+  const bankRows=Object.entries(bankMap).sort((a,b)=>b[1]-a[1]);
   box.append(h("h1",{text:"Today"}),h("div",{class:"sub",text:now.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"})}));
-  box.append(h("div",{class:"card"},h("h2",{text:isCur?"This month":mLab(tmKey)}),msel,h("div",{class:"stats",style:"margin-top:10px"},stats.map(([l,v,tot])=>h("button",{type:"button",class:"stat",onclick:()=>monthList(l,ms,me,tmKey),"aria-label":l+": "+v+" in "+mLab(tmKey)+", "+tot+" in total"},h("b",{},String(v),h("small",{style:"font-size:14px;font-weight:500;color:var(--mut)",text:" / "+tot})),h("span",{text:l})))),h("div",{class:"row"},h("button",{type:"button",class:"s",text:"Open approval tracker",onclick:()=>window.trackerSheet()}))));
+  box.append(h("div",{class:"card"},h("h2",{text:isAll?"All approved / all time":isCur?"This month":mLab(tmKey)}),msel,h("div",{class:"stats",style:"margin-top:10px"},stats.map(([l,v,tot])=>h("button",{type:"button",class:"stat",onclick:()=>monthList(l,ms,me,tmKey),"aria-label":l+": "+v+" in "+mLab(tmKey)+", "+tot+" in total"},h("b",{},String(v),h("small",{style:"font-size:14px;font-weight:500;color:var(--mut)",text:" / "+tot})),h("span",{text:l})))),h("h2",{text:"🏦 Approved bank-wise",style:"margin-top:14px"}),bankRows.length?h("div",{},bankRows.map(([b,n])=>h("button",{type:"button",class:"stat",style:"width:100%;display:flex;justify-content:space-between;align-items:center;margin:6px 0;text-align:left",onclick:()=>{window.__bankFilter=b;monthList("Approved",ms,me,tmKey);window.__bankFilter=null}},h("span",{text:b}),h("b",{text:String(n)})))):h("div",{class:"note",text:"No approved cards in this period yet."}),h("div",{class:"row"},h("button",{type:"button",class:"s",text:"Open approval tracker",onclick:()=>window.trackerSheet()}))));
   const due=C.filter(c=>c.followUp&&c.followUp<=t&&!CLOSED.includes(c.status)&&!isSkipped(c)).sort((a,b)=>a.followUp<b.followUp?-1:1);
   box.append(listCard("Follow-ups due ("+due.length+")",due,"Nothing due. Set follow-up dates on customers.",true));
   const dc=dialCard();dc.querySelector("h2").remove();
