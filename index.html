@@ -3816,8 +3816,10 @@ function cloudCard(){
   const redraw=()=>{if(cur==="more")renderMore()};
   if(!s){
     const em=h("input",{type:"email",placeholder:"Email",autocomplete:"username"});
-    const pw=h("input",{type:"password",placeholder:"Password",autocomplete:"current-password",style:"margin-top:8px"});
-    card.append(em,pw,st,h("div",{class:"row"},h("button",{type:"button",text:"Sign in",onclick:async()=>{
+    const pw=h("input",{type:"password",placeholder:"Password",autocomplete:"current-password",style:"margin-top:8px;flex:1"});
+    const eye=h("button",{type:"button",class:"s",text:"👁 Show",style:"flex:none;margin-top:8px",onclick:()=>{const show=pw.type==="password";pw.type=show?"text":"password";eye.textContent=show?"🙈 Hide":"👁 Show"}});
+    const pwRow=h("div",{style:"display:flex;gap:8px;align-items:center"},pw,eye);
+    card.append(em,pwRow,st,h("div",{class:"row"},h("button",{type:"button",text:"Sign in",onclick:async()=>{
       if(!em.value.trim()||!pw.value){sbSetStatus("Enter email and password");return}
       sbSetStatus("Signing in...");
       try{await sbAuth("password",{email:em.value.trim(),password:pw.value});pw.value="";sbSetStatus("");redraw()}
