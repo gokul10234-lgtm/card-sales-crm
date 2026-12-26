@@ -2612,6 +2612,9 @@ function buildQueue(){
     .sort((a,b)=>{
       const na=notContacted(a)?0:1,nb=notContacted(b)?0:1;
       if(na!==nb)return na-nb;
+      const sa=(Number(a.salary)||0)>=10000?0:1,sb=(Number(b.salary)||0)>=10000?0:1;
+      if(sa!==sb)return sa-sb;
+      if(!sa)return (Number(b.salary)||0)-(Number(a.salary)||0);
       const fa=isFresh(a)?0:1,fb=isFresh(b)?0:1;
       if(fa!==fb)return fa-fb;
       if(!fa)return (b.batchTs||b.addedTs||b.createdTs||0)-(a.batchTs||a.addedTs||a.createdTs||0);
