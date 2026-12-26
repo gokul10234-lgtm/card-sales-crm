@@ -5525,13 +5525,6 @@ main,.wrap{padding-right:52px!important}
    var k=b.dataset.v||b.id;var ic=icons[k];
    if(ic&&b.dataset.iconOnly!=="1"){b.title=b.textContent.trim();b.setAttribute("aria-label",b.title);b.innerHTML='<span aria-hidden="true">'+ic+'</span>';b.dataset.iconOnly="1"}
   });
-  if(!document.getElementById("journeyNav")){
-   var j=document.createElement("button");j.type="button";j.id="journeyNav";j.title="Journey";j.setAttribute("aria-label","Journey");
-   j.innerHTML='<span aria-hidden="true">🧭</span>';j.dataset.iconOnly="1";
-   j.onclick=function(){if(window.journeySheet)window.journeySheet()};
-   var boost=document.getElementById("boostNav");
-   if(boost)nav.insertBefore(j,boost);else nav.appendChild(j);
-  }
  }
  paint();setTimeout(paint,700);setTimeout(paint,1600);
 })();
@@ -5539,5 +5532,10 @@ main,.wrap{padding-right:52px!important}
 <style id="theme-icons-style">
 .nav button span{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:auto;border-radius:12px;background:#2e3448;box-shadow:inset 0 2px 3px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.35);font-size:21px}
 .nav button span img{width:40px!important;height:40px!important;border-radius:12px!important}
+</style>
+<style id="align-menu-style">
+.nav{align-items:center!important;justify-content:center!important;text-align:center}
+.nav button{display:flex!important;align-items:center!important;justify-content:center!important;margin:0 auto!important;width:52px}
+#menuArrow{display:flex;align-items:center;justify-content:center}
 </style>
 </body></html>
