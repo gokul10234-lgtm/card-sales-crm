@@ -2596,6 +2596,7 @@ function bestHour(){
 /* ---------- 4. call queue ---------- */
 let qSkip=new Set();
 let qFilter="all";
+let qIndex=0;
 const QF=[["all","All"],["fresh","Newly added"],["nc","Not contacted"],["contacted","Contacted"],["interested","Interested"],["applied","Applied"],["due","Follow-ups due"],["elig","Eligible"],["skipped","Skipped"]];
 const QPOOLK=["contacted","interested","applied"];
 const isSkipped=c=>!!c.skipped||!!(c.snoozeUntil&&c.snoozeUntil>today());
@@ -2640,7 +2641,7 @@ function renderQueue(){
     const cnt={};db.customers.forEach(x=>{if(intl(x.mobile).length>=8&&!isSkipped(x))cnt[x.status]=(cnt[x.status]||0)+1});
     const ov=h("div",{id:"grpOv",style:"position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px))"});
     const close=()=>ov.remove();
-    const row=(label,n,key)=>h("button",{type:"button",class:"s",style:"width:100%;display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;min-height:50px;padding:0 16px"+(qFilter===key?";outline:2px solid var(--pri)":""),onclick:()=>{qFilter=key;qSkip.clear();close();renderQueue()}},h("span",{text:label}),h("span",{style:"font-weight:500",text:n.toLocaleString()}));
+    const row=(label,n,key)=>h("button",{type:"button",class:"s",style:"width:100%;display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;min-height:50px;padding:0 16px"+(qFilter===key?";outline:2px solid var(--pri)":""),onclick:()=>{qFilter=key;qSkip.clear();qIndex=0;close();renderQueue()}},h("span",{text:label}),h("span",{style:"font-weight:500",text:n.toLocaleString()}));
     ov.append(h("div",{style:"max-width:720px;margin:0 auto"},
       h("div",{class:"row",style:"margin:0 0 8px"},h("button",{class:"s",type:"button",text:"\u2190 Back",onclick:close})),
       h("h1",{text:"Who to call"}),
@@ -2651,9 +2652,9 @@ function renderQueue(){
       ...STATUSES.map(st=>row(st,cnt[st]||0,"st:"+st))));
     document.body.append(ov);ov.scrollTop=0;
   };
-  const q=pool(qFilter),c=q[0];
+  const q=pool(qFilter);if(qIndex>=q.length)qIndex=Math.max(0,q.length-1);if(qIndex<0)qIndex=0;const c=q[qIndex];
   box.append(h("h1",{text:"Call queue"}),
-    h("div",{class:"sub",text:q.length+" left \u00b7 "+callsOn(dayKey(Date.now()))+" calls started today"+(q.filter(isFresh).length?" \u00b7 "+q.filter(isFresh).length+" newly added first":"")}));
+    h("div",{class:"sub",text:(q.length?(qIndex+1)+" / "+q.length+" \u00b7 ":"")+q.length+" left \u00b7 "+callsOn(dayKey(Date.now()))+" calls started today"+(q.filter(isFresh).length?" \u00b7 "+q.filter(isFresh).length+" newly added first":"")}));
   const ctl=h("div",{class:"card",style:"margin:12px 0 0;padding:10px 12px"},
     h("div",{class:"note",style:"margin:0 0 6px",text:"Calling: "+groupLabel+" ("+q.length.toLocaleString()+")"}),
     h("div",{class:"row",style:"margin:0"},
@@ -2698,6 +2699,7 @@ function renderQueue(){
       h("a",{class:"lnk",href:"tel:+"+n,text:"Call",onclick:e=>{e.preventDefault();if(n.length<8){toast("No valid number for this customer");return}setTimeout(()=>logCall(c,"dial"),300);window.location.href="tel:+"+n}}),
       h("button",{type:"button",class:"lnk wa",text:"WhatsApp",onclick:()=>waSheet(c)})),
     h("div",{class:"chips",style:"margin-top:12px"},outs.map(o=>h("button",{type:"button",class:"chip",text:o[0],onclick:()=>finish(o[1],o[2],o[3])}))),
+    h("div",{class:"row"},h("button",{type:"button",class:"s",text:"\u2190 Previous",onclick:()=>{if(qIndex>0){qIndex--;renderQueue()}else toast("First customer")}}),h("button",{type:"button",text:"Next \u2192",onclick:()=>{if(qIndex<q.length-1){qIndex++;renderQueue()}else toast("Last customer")}})),
     h("div",{class:"row"},h("button",{type:"button",class:"s",text:"Pre-check",onclick:()=>openForm(c.id)})),
     qFilter==="skipped"?h("div",{class:"row"},h("button",{type:"button",text:"Restore to call queue",onclick:()=>{restoreLead(c);toast("Back in the call queue");renderQueue()}})):h("div",{class:"row"},h("button",{type:"button",class:"s",text:"Skip",onclick:()=>skipLead(c,"Skip")})),
     h("details",{class:"rules",style:"margin-top:10px"},h("summary",{text:"More"}),
@@ -5489,5 +5491,16 @@ setInterval(function(){
 input[type=number],input[type=email]{width:100%;padding:14px 16px;margin-top:4px;border:1px solid var(--line);border-radius:14px;background:var(--inp);color:#fff;font:inherit;font-size:16px;box-sizing:border-box}
 html[data-theme="light"] input[type=number],html[data-theme="light"] input[type=email]{background:#fff;color:#141a08}
 #bankOv input,#bankOv select,#bankOv textarea{width:100%;box-sizing:border-box}
+</style>
+<style id="vertical-nav-style">
+html{font-size:14px}
+body{font-size:14px}
+h1{font-size:26px!important}
+h2{font-size:17px!important}
+main,.wrap{padding-right:78px!important}
+#simpleOv,#boostOv,#bankOv,#aiOv,#proOv{padding-right:82px!important}
+.nav{left:auto!important;right:8px!important;top:50%!important;bottom:auto!important;transform:translateY(-50%);width:62px;max-width:62px;margin:0;display:flex!important;flex-direction:column;gap:4px;padding:6px;border-radius:18px}
+.nav button{font-size:10px!important;padding:8px 2px!important;min-height:52px;line-height:1.15}
+#themeToggle{left:10px;bottom:14px}
 </style>
 </body></html>
