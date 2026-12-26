@@ -5538,4 +5538,18 @@ main,.wrap{padding-right:52px!important}
 .nav button{display:flex!important;align-items:center!important;justify-content:center!important;margin:0 auto!important;width:52px}
 #menuArrow{display:flex;align-items:center;justify-content:center}
 </style>
+<style id="journey-menu-style">.qfab{display:none!important}</style>
+<script id="journey-menu-script">
+(function(){
+ function paint(){
+  var nav=document.querySelector(".nav");if(!nav||document.getElementById("journeyNav"))return;
+  var j=document.createElement("button");j.type="button";j.id="journeyNav";j.title="Journey";j.setAttribute("aria-label","Journey");
+  j.innerHTML='<span aria-hidden="true">🧭</span>';j.dataset.iconOnly="1";
+  j.onclick=function(){if(window.journeySheet)window.journeySheet()};
+  var boost=document.getElementById("boostNav");
+  if(boost)nav.insertBefore(j,boost);else nav.appendChild(j);
+ }
+ paint();setTimeout(paint,700);setTimeout(paint,1600);
+})();
+</script>
 </body></html>
