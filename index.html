@@ -5497,10 +5497,19 @@ html{font-size:14px}
 body{font-size:14px}
 h1{font-size:26px!important}
 h2{font-size:17px!important}
-main,.wrap{padding-right:78px!important}
-#simpleOv,#boostOv,#bankOv,#aiOv,#proOv{padding-right:82px!important}
-.nav{left:auto!important;right:8px!important;top:50%!important;bottom:auto!important;transform:translateY(-50%);width:62px;max-width:62px;margin:0;display:flex!important;flex-direction:column;gap:4px;padding:6px;border-radius:18px}
+main,.wrap{padding-right:52px!important}
+#simpleOv,#boostOv,#bankOv,#aiOv,#proOv{padding-right:56px!important}
+.nav{left:auto!important;right:8px!important;top:auto!important;bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;transform:translateX(130%);transition:transform .25s ease;width:62px;max-width:62px;margin:0;display:flex!important;flex-direction:column;gap:4px;padding:6px;border-radius:18px;z-index:10000!important;visibility:visible!important;opacity:1!important;background:var(--card)!important;border:1px solid var(--bd)!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
 .nav button{font-size:10px!important;padding:8px 2px!important;min-height:52px;line-height:1.15}
 #themeToggle{left:10px;bottom:14px}
 </style>
+<style id="arrow-menu-style">
+.nav.open{transform:translateX(0)!important}
+#menuArrow{position:fixed;right:10px;bottom:calc(18px + env(safe-area-inset-bottom,0px));top:auto;transform:none;z-index:10001;width:42px;height:52px;border-radius:14px;background:transparent;color:var(--pri2);border:1px solid var(--bd);font-size:22px;font-weight:900;box-shadow:none;backdrop-filter:blur(6px);opacity:.9;padding:0}
+#menuArrow.open{right:10px}
+</style>
+<button id="menuArrow" type="button" aria-label="Open menu">‹</button>
+<script id="arrow-menu-script">
+(function(){var b=document.getElementById("menuArrow");function nav(){return document.querySelector(".nav")}b.onclick=function(){var n=nav();if(!n)return;var open=n.classList.toggle("open");b.classList.toggle("open",open);b.textContent=open?"›":"‹";b.setAttribute("aria-label",open?"Close menu":"Open menu")};document.addEventListener("click",function(e){var n=nav();if(n&&n.classList.contains("open")&&e.target.closest(".nav button")){n.classList.remove("open");b.classList.remove("open");b.textContent="‹"}})})();
+</script>
 </body></html>
