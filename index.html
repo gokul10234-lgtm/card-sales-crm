@@ -2610,6 +2610,8 @@ function buildQueue(){
   const t=today();
   return db.customers.filter(c=>isOpen(c)&&intl(c.mobile).length>=8&&((c.followUp&&c.followUp<=t)||c.status==="New")&&!qSkip.has(c.id)&&!isSkipped(c))
     .sort((a,b)=>{
+      const na=notContacted(a)?0:1,nb=notContacted(b)?0:1;
+      if(na!==nb)return na-nb;
       const fa=isFresh(a)?0:1,fb=isFresh(b)?0:1;
       if(fa!==fb)return fa-fb;
       if(!fa)return (b.batchTs||b.addedTs||b.createdTs||0)-(a.batchTs||a.addedTs||a.createdTs||0);
@@ -2654,7 +2656,7 @@ function renderQueue(){
   };
   const q=pool(qFilter);if(qIndex>=q.length)qIndex=Math.max(0,q.length-1);if(qIndex<0)qIndex=0;const c=q[qIndex];
   box.append(h("h1",{text:"Call queue"}),
-    h("div",{class:"sub",text:(q.length?(qIndex+1)+" / "+q.length+" \u00b7 ":"")+q.length+" left \u00b7 "+callsOn(dayKey(Date.now()))+" calls started today"+(q.filter(isFresh).length?" \u00b7 "+q.filter(isFresh).length+" newly added first":"")}));
+    h("div",{class:"sub",text:(q.length?(qIndex+1)+" / "+q.length+" \u00b7 ":"")+q.length+" left \u00b7 "+callsOn(dayKey(Date.now()))+" calls started today"+(q.filter(isFresh).length?" \u00b7 "+q.filter(isFresh).length+" not contacted first":"")}));
   const ctl=h("div",{class:"card",style:"margin:12px 0 0;padding:10px 12px"},
     h("div",{class:"note",style:"margin:0 0 6px",text:"Calling: "+groupLabel+" ("+q.length.toLocaleString()+")"}),
     h("div",{class:"row",style:"margin:0"},
@@ -2814,7 +2816,7 @@ window.renderToday=function(){
       adv.target.commission>0?progress("Commission target",m0.sum,adv.target.commission,true):null,
       adv.target.approvals>0?progress("Approvals target",m0.n,adv.target.approvals,false):null,
       h("div",{class:"row"},
-        h("button",{type:"button",text:"Start calling",onclick:()=>{qFilter="all";qSkip.clear();show("queue")}})));
+        h("button",{type:"button",text:"Start calling",onclick:()=>{qFilter="nc";qSkip.clear();qIndex=0;show("queue")}})));
     box.insertBefore(card,box.children[2]||null);
   }catch(e){console.warn(e)}
 };
