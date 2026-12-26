@@ -3758,6 +3758,7 @@ async function sbReq(path,opt){
   if(!r.ok){const t=await r.text().catch(()=>"");throw new Error("Cloud error "+r.status+(t?": "+t.slice(0,120):""))}
   return r;
 }
+window.sbReq=sbReq;
 async function sbCloudCount(){
   const r=await sbReq("customers?select=id&id=neq."+SB_SET+"&limit=1",{headers:{Prefer:"count=exact",Range:"0-0"}});
   const m=(r.headers.get("content-range")||"").match(/\/(\d+)$/);return m?Number(m[1]):0;
@@ -5080,8 +5081,8 @@ function render(){
  document.getElementById("bEligSync").onclick=async function(){
   var st=document.getElementById("bEligStats");st.textContent="Syncing eligibility leads…";
   try{
-   var r=await sbReq("eligibility_leads?select=*&order=created_at.desc&limit=100");var leads=await r.json();
-   var r2=await sbReq("link_opens?select=id&limit=1",{headers:{Prefer:"count=exact",Range:"0-0"}});
+   var r=await window.sbReq("eligibility_leads?select=*&order=created_at.desc&limit=100");var leads=await r.json();
+   var r2=await window.sbReq("link_opens?select=id&limit=1",{headers:{Prefer:"count=exact",Range:"0-0"}});
    var m=(r2.headers.get("content-range")||"").match(/\/(\d+)$/);var opens=m?Number(m[1]):0;
    B.eligSeen=B.eligSeen||[];var added=0;
    leads.forEach(function(L){
